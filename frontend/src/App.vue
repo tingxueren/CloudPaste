@@ -95,6 +95,15 @@ const isDev = import.meta.env.DEV;
   // 切换移动端菜单状态
   const toggleMobileMenu = () => {
     isMobileMenuOpen.value = !isMobileMenuOpen.value;
+    if (isMobileMenuOpen.value && canShowUploadEntry.value && !navigator.connection?.saveData) {
+      void import("./modules/upload/public/UploadView.vue").catch(() => {});
+    }
+  };
+
+  const prepareUpload = () => {
+    if (authStore.hasFileSharePermission && !navigator.connection?.saveData) {
+      void import("./modules/upload/public/components/UppyShareUploader.vue").catch(() => {});
+    }
   };
 
   const handleGlobalMessageEvent = (event) => {
@@ -162,6 +171,8 @@ const isDev = import.meta.env.DEV;
               <router-link
                 to="/upload"
                 v-if="canShowUploadEntry"
+                @pointerenter="prepareUpload"
+                @focus="prepareUpload"
                 :class="[
                   activePage === 'upload' ? 'border-primary-500 text-current' : 'border-transparent hover:border-gray-300',
                   'inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors duration-200',
@@ -344,6 +355,7 @@ const isDev = import.meta.env.DEV;
           </router-link>
           <router-link
             to="/upload"
+            @pointerdown="prepareUpload"
             @click="isMobileMenuOpen = false"
             v-if="canShowUploadEntry"
             :class="[

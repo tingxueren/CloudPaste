@@ -250,7 +250,7 @@ import UppyDashboardContainer from "@/components/uppy/UppyDashboardContainer.vue
 
 // 导入业务逻辑
 import { resolveDriverByConfigId } from "@/modules/storage-core/drivers/registry.js";
-import { useShareUploadController, useShareUploadDomain, useUploadService } from "@/modules/upload";
+import { useShareUploadController, useShareUploadDomain } from "@/modules/upload";
 import { useShareSettingsForm } from "@/composables/upload/useShareSettingsForm.js";
 // ⚠️ 性能：不要从 "@/modules/fileshare" 聚合入口导入
 // 因为它会连带引入 FileView / FileManagementView 等大组件，导致上传页首屏 JS 体积暴涨。
@@ -261,6 +261,7 @@ import { validateUrlInfo, fetchUrlContent } from "@/api/services/urlUploadServic
 
 // 组件属性
 const props = defineProps({
+  sizeLimit: { type: Promise, required: true },
   darkMode: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
   isAdmin: { type: Boolean, default: false },
@@ -268,7 +269,7 @@ const props = defineProps({
 });
 
 // 事件
-const emit = defineEmits(["upload-success", "upload-error", "share-results"]);
+const emit = defineEmits(["upload-success", "upload-error", "share-results", "ready"]);
 
 // 国际化
 const { locale, t } = useI18n();
@@ -330,9 +331,6 @@ const {
 
 // Share upload domain
 const { buildPayloadForFile, buildErrorDescriptor, summarizeUploadResults } = useShareUploadDomain();
-
-// Upload service
-const { getMaxUploadSize } = useUploadService();
 
 // Fileshare service
 const fileshareService = useFileshareService();
@@ -457,7 +455,7 @@ const {
 // 加载最大上传大小
 const loadMaxUploadSize = async () => {
   try {
-    const size = await getMaxUploadSize();
+    const size = await props.sizeLimit;
     if (size) {
       maxFileSizeMB.value = size;
     }
@@ -536,9 +534,9 @@ const setupUppy = async ({ preserveFiles = false } = {}) => {
     });
 
     uppyInstance.value.use(Dashboard, getDashboardConfig());
-    await pluginManager.addPluginsToUppy();
-
     restoreFiles(preservedFiles);
+    emit("ready");
+    await pluginManager.addPluginsToUppy();
   } catch (error) {
     log.error("[UppyShareUploader] 初始化失败:", error);
     errorMessage.value = t("file.messages.uploadFailed", { message: error.message });
@@ -932,13 +930,27 @@ watch(
 );
 
 // 生命周期
+const addLocalFiles = (files) => {
+  for (const file of files) {
+    try {
+      uppyInstance.value.addFile({ name: file.name, type: file.type, data: file, source: 'local' });
+    } catch (error) {
+      errorMessage.value = error.message;
+    }
+  }
+};
+defineExpose({ addLocalFiles });
+
+let disposed = false;
 onMounted(async () => {
   await nextTick();
   await loadMaxUploadSize();
+  if (disposed) return;
   await setupUppy();
 });
 
 onBeforeUnmount(() => {
+  disposed = true;
   destroyUppy();
   resetBackendProgressTracking();
   disposeShareSession(true);

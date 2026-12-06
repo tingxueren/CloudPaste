@@ -1,7 +1,6 @@
 import { createI18n } from "vue-i18n";
 import { useLocalStorage } from "@vueuse/core";
 import zhCN from "./locales/zh-CN/index.js";
-import enUS from "./locales/en-US/index.js";
 import { createLogger } from "@/utils/logger.js";
 
 const log = createLogger("i18n");
@@ -20,19 +19,27 @@ const storedLanguage = useLocalStorage("language", getBrowserLanguage());
 const getSavedLanguage = () => storedLanguage.value || getBrowserLanguage();
 
 // 保存语言设置到本地存储
-export const saveLanguagePreference = (lang) => {
+const initialLanguage = getSavedLanguage();
+const messages = { "zh-CN": zhCN };
+const loadEnglish = async () => (await import("./locales/en-US/index.js")).default;
+if (initialLanguage === "en-US") {
+  messages["en-US"] = await loadEnglish();
+}
+
+export const changeLocale = async (lang) => {
+  if (lang === "en-US" && !i18n.global.availableLocales.includes(lang)) {
+    i18n.global.setLocaleMessage(lang, await loadEnglish());
+  }
+  i18n.global.locale.value = lang;
   storedLanguage.value = lang;
 };
 
 // 创建i18n实例
 const i18n = createI18n({
   legacy: false, // 使用组合式API
-  locale: getSavedLanguage(),
+  locale: initialLanguage,
   fallbackLocale: "zh-CN", // 回退语言
-  messages: {
-    "zh-CN": zhCN,
-    "en-US": enUS,
-  },
+  messages,
   // 确保正确处理日期和数字等格式化
   globalInjection: true,
   // 使用HTML

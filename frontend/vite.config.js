@@ -65,7 +65,7 @@ export default defineConfig(({ command, mode }) => {
             for (const dependency of chunk.imports) visit(bundle[dependency]);
           };
           for (const chunk of Object.values(bundle)) {
-            if (chunk.isEntry || chunk.facadeModuleId?.endsWith("/MarkdownEditorView.vue")) visit(chunk);
+            if (chunk.isEntry || /\/(MarkdownEditorView|UploadView)\.vue$/.test(chunk.facadeModuleId ?? "")) visit(chunk);
           }
         },
       },
@@ -108,7 +108,7 @@ export default defineConfig(({ command, mode }) => {
           // PWA缓存策略
           runtimeCaching: [
             {
-              urlPattern: ({ request, url }) => request.headers.has("Authorization") || /^\/api\/(s|share|paste|pastes|raw|files)(\/|$)/.test(url.pathname) || url.searchParams.has("X-Amz-Signature"),
+              urlPattern: ({ request, url }) => request.headers.has("Authorization") || url.pathname === "/api/public/guest-config" || /^\/api\/(s|share|paste|pastes|raw|files)(\/|$)/.test(url.pathname) || url.searchParams.has("X-Amz-Signature"),
               handler: "NetworkOnly",
             },
             {

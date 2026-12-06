@@ -29,7 +29,6 @@
 <script setup>
 import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { generateQRCode as createQRCodeImage } from "@/utils/qrcodeUtils.js";
 import { IconClose } from "@/components/icons";
 import { createLogger } from "@/utils/logger.js";
 
@@ -61,6 +60,7 @@ const generateQRCode = async (url) => {
   qrCodeDataURL.value = "";
 
   try {
+    const { generateQRCode: createQRCodeImage } = await import("@/utils/qrcodeUtils.js");
     const dataURL = await createQRCodeImage(url, { width: 240, margin: 1 });
     qrCodeDataURL.value = dataURL;
   } catch (error) {

@@ -8,19 +8,14 @@ export async function onRequest(context) {
 
   // 只处理对config.js的请求
   if (url.pathname === "/config.js") {
-    // 获取原始的配置文件
-    const response = await next();
-    const originalText = await response.text();
-
-    // 替换占位符为实际的环境变量值
-    // 如果环境变量不存在，则使用默认的开发环境URL
     const backendUrl = env.VITE_BACKEND_URL || "http://localhost:8787";
-    const modifiedText = originalText.replace("__BACKEND_URL__", backendUrl);
+    const modifiedText = `window.appConfig = ${JSON.stringify({ backendUrl })};`;
 
     // 返回修改后的配置文件
     return new Response(modifiedText, {
       headers: {
         "Content-Type": "application/javascript",
+        "Link": `<${new URL(backendUrl, url).origin}>; rel=preconnect; crossorigin`,
         "Cache-Control": "private, max-age=60, must-revalidate",
       },
     });

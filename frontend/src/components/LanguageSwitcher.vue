@@ -53,7 +53,7 @@
 import { ref, computed, onMounted } from "vue";
 import { useLocalStorage, onClickOutside } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
-import { saveLanguagePreference } from "../i18n";
+import { changeLocale } from "../i18n";
 import { IconTranslate } from "@/components/icons";
 
 const props = defineProps({
@@ -73,7 +73,7 @@ const storedLanguage = useLocalStorage("language", locale.value);
 onMounted(() => {
   // 确保语言与本地存储一致
   if (storedLanguage.value && storedLanguage.value !== locale.value) {
-    locale.value = storedLanguage.value;
+    changeLocale(storedLanguage.value);
   }
 });
 
@@ -83,9 +83,8 @@ const toggleLanguageMenu = () => {
 };
 
 // 切换语言
-const changeLanguage = (lang) => {
-  locale.value = lang;
-  saveLanguagePreference(lang);
+const changeLanguage = async (lang) => {
+  await changeLocale(lang);
   showLanguageMenu.value = false;
 
   // 触发全局事件，用于通知其他组件语言已更改

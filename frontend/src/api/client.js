@@ -180,7 +180,7 @@ export async function fetchApi(endpoint, options = {}) {
   const defaultOptions = {
     headers: {
       // 如果是FormData，不设置默认的Content-Type，让浏览器自动处理
-      ...(isFormData ? {} : { "Content-Type": "application/json" }),
+      ...(isFormData || options.body == null ? {} : { "Content-Type": "application/json" }),
     },
   };
 

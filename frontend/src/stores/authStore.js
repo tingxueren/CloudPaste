@@ -7,6 +7,7 @@ import { defineStore } from "pinia";
 import { ref, computed } from "vue";
 import { useLocalStorage } from "@vueuse/core";
 import { api } from "@/api";
+import { API_BASE_URL } from "@/api/config.js";
 import { Permission, PermissionChecker } from "@/constants/permissions.js";
 import { registerAuthBridge } from "./authBridge.js";
 import { createLogger } from "@/utils/logger.js";
@@ -29,6 +30,7 @@ export const useAuthStore = defineStore("auth", () => {
   const authType = ref("none"); // 'none' | 'admin' | 'apikey'
   const isLoading = ref(false);
   const guestAutoTried = ref(false);
+  const guestDisabledAt = useLocalStorage(`cloudpaste-guest-disabled:${API_BASE_URL}`, 0, { writeDefaults: false });
   const lastValidated = ref(null);
   const initialized = ref(false);
 
@@ -497,6 +499,8 @@ export const useAuthStore = defineStore("auth", () => {
       const guestConfigResp = await api.system.getGuestConfig?.();
       const guestData = guestConfigResp?.data ?? guestConfigResp;
 
+      if (guestData?.enabled === false) guestDisabledAt.value = Date.now();
+
       if (!guestData || !guestData.enabled || !guestData.key) {
         throw new Error("游客模式未启用或未正确配置");
       }
@@ -562,6 +566,9 @@ export const useAuthStore = defineStore("auth", () => {
     }
 
     guestAutoTried.value = true;
+
+    const age = Date.now() - guestDisabledAt.value;
+    if (age >= 0 && age < 60_000) return;
 
     try {
       await guestLogin();

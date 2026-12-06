@@ -17,14 +17,24 @@
     <div class="main-content" v-if="hasPermission">
       <!-- 文件上传区域 -->
       <div class="card mb-6 p-4 sm:p-6">
+        <div v-show="!pickerReady" class="mb-4">
+          <label class="block text-sm font-medium">
+            {{ t('file.selectFiles') }}
+            <input type="file" multiple class="block mt-2" @change="selectLocalFiles" />
+          </label>
+          <p v-if="pendingFiles.length" role="status">{{ t('file.selectedFiles', { count: pendingFiles.length }) }}</p>
+        </div>
         <UppyShareUploader
+          ref="uploader"
+          :size-limit="sizeLimit"
           :dark-mode="darkMode"
-          :loading="loadingFiles"
+          :loading="storageConfigsStore.isLoading"
           :is-admin="isAdmin"
           :storage-configs="storageConfigsStore.sortedConfigs"
           @upload-success="handleUploadSuccess"
           @upload-error="handleUploadError"
           @share-results="handleShareResults"
+          @ready="onUploaderReady"
         />
       </div>
 
@@ -92,10 +102,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from "vue";
+import { ref, shallowRef, computed, watch, defineAsyncComponent } from "vue";
 import { storeToRefs } from "pinia";
-import UppyShareUploader from "@/modules/upload/public/components/UppyShareUploader.vue";
-import FileList from "@/modules/upload/public/components/FileList.vue";
+const UppyShareUploader = defineAsyncComponent(() => import("@/modules/upload/public/components/UppyShareUploader.vue"));
+const FileList = defineAsyncComponent(() => import("@/modules/upload/public/components/FileList.vue"));
 import PermissionManager from "@/components/common/PermissionManager.vue";
 import ShareLinkBox from "@/components/common/ShareLinkBox.vue";
 import QRCodeModal from "@/modules/paste/editor/components/QRCodeModal.vue";
@@ -109,7 +119,7 @@ import { createLogger } from "@/utils/logger.js";
 
 const { t } = useI18n(); // 初始化i18n
 const log = createLogger("UploadView");
-const { getRecentFiles } = useUploadService();
+const { getRecentFiles, getMaxUploadSize } = useUploadService();
 const { showSuccess, showError, showWarning } = useGlobalMessage();
 
 // 使用认证Store
@@ -136,6 +146,31 @@ const currentShareLink = ref("");
 
 // 从Store获取权限状态的计算属性（文件上传 = FILE_SHARE）
 const hasPermission = computed(() => hasFileSharePermission.value);
+const sizeLimit = computed(() => hasPermission.value ? getMaxUploadSize() : null);
+const uploader = shallowRef(null);
+const pendingFiles = shallowRef([]);
+const pickerReady = ref(false);
+
+function selectLocalFiles(event) {
+  const files = Array.from(event.target.files);
+  event.target.value = '';
+  if (!hasPermission.value) return;
+  if (pickerReady.value) uploader.value?.addLocalFiles(files);
+  else pendingFiles.value = [...pendingFiles.value, ...files];
+}
+
+function onUploaderReady() {
+  if (!hasPermission.value || !uploader.value) return;
+  pickerReady.value = true;
+  uploader.value.addLocalFiles(pendingFiles.value);
+  pendingFiles.value = [];
+}
+
+watch(hasPermission, (allowed) => {
+  if (allowed) return;
+  pendingFiles.value = [];
+  pickerReady.value = false;
+});
 const canLoadRecentFiles = computed(() => hasFileManagePermission.value);
 
 // 计算最近3条记录
