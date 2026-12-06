@@ -15,6 +15,7 @@ export default defineConfig(({ command, mode }) => {
   const APP_VERSION = "1.9.1";
   const isDev = command === "serve";
   const enablePwa = command === "build";
+  const startupAssets = new Set();
 
   // 打印构建信息（仅在显式开启时）
   if (env.VITE_PRINT_BUILD_INFO === "1" || env.VITE_PRINT_BUILD_INFO === "true") {
@@ -53,6 +54,21 @@ export default defineConfig(({ command, mode }) => {
     },
     plugins: [
       vue(),
+      {
+        name: "cloudpaste-startup-assets",
+        generateBundle(_options, bundle) {
+          startupAssets.clear();
+          const visit = (chunk) => {
+            if (!chunk || chunk.type !== "chunk" || startupAssets.has(chunk.fileName)) return;
+            startupAssets.add(chunk.fileName);
+            for (const stylesheet of chunk.viteMetadata?.importedCss ?? []) startupAssets.add(stylesheet);
+            for (const dependency of chunk.imports) visit(bundle[dependency]);
+          };
+          for (const chunk of Object.values(bundle)) {
+            if (chunk.isEntry || chunk.facadeModuleId?.endsWith("/MarkdownEditorView.vue")) visit(chunk);
+          }
+        },
+      },
       foliatePdfStubPlugin(),
       Components({
         dts: false,
@@ -69,12 +85,16 @@ export default defineConfig(({ command, mode }) => {
       enablePwa &&
         VitePWA({
           registerType: "autoUpdate",
-          injectRegister: "auto", //自动注入更新检测代码
+          injectRegister: "script-defer",
           devOptions: {
             enabled: false, //开发环境PWA启用
           },
         workbox: {
-          globPatterns: ["**/*.{js,css,html,ico,png,svg,woff,woff2,ttf}"],
+          globPatterns: ["index.html", "registerSW.js", "cloudpaste.svg", "assets/*.{js,css}"],
+          manifestTransforms: [async (entries) => ({
+            manifest: entries.filter(({ url }) => !url.startsWith("assets/") || startupAssets.has(url)),
+            warnings: [],
+          })],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           skipWaiting: true,
           clientsClaim: true,
@@ -91,9 +111,17 @@ export default defineConfig(({ command, mode }) => {
               urlPattern: ({ request, url }) => request.headers.has("Authorization") || /^\/api\/(s|share|paste|pastes|raw|files)(\/|$)/.test(url.pathname) || url.searchParams.has("X-Amz-Signature"),
               handler: "NetworkOnly",
             },
-            // 应用静态资源 - StaleWhileRevalidate
             {
-              urlPattern: ({ request }) => request.destination === "style" || request.destination === "script" || request.destination === "worker",
+              urlPattern: ({ url }) => url.origin === self.location.origin && /^\/assets\/[^/]+-[\w-]{8}\.(js|css)$/.test(url.pathname),
+              handler: "CacheFirst",
+              options: {
+                cacheName: "cloudpaste-build-assets",
+                expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 60 * 60 },
+                cacheableResponse: { statuses: [200] },
+              },
+            },
+            {
+              urlPattern: ({ request, url }) => url.pathname !== "/config.js" && (request.destination === "style" || request.destination === "script" || request.destination === "worker"),
               handler: "StaleWhileRevalidate",
               options: {
                 cacheName: "app-static-resources",
@@ -344,7 +372,7 @@ export default defineConfig(({ command, mode }) => {
             },
           ],
         },
-        includeAssets: ["favicon.ico", "apple-touch-icon.png", "robots.txt", "dist/**/*"],
+        includeAssets: ["favicon.ico", "apple-touch-icon.png"],
         manifest: {
           name: "CloudPaste",
           short_name: "CloudPaste",
@@ -461,8 +489,6 @@ export default defineConfig(({ command, mode }) => {
             // 将大型库分离到单独的 chunk
             "vendor-vue": ["vue", "vue-router", "vue-i18n"],
             "vendor-charts": ["chart.js", "vue-chartjs"],
-            "vendor-utils": ["qrcode", "file-saver", "docx", "@zumer/snapdom"],
-            "office-viewer": ["docx-preview", "@vue-office/excel/lib/v3/index.js", "@vue-office/pptx/lib/v3/index.js"],
           },
         },
       },

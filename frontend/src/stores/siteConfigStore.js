@@ -10,8 +10,8 @@ import { api } from "@/api";
 import { createLogger } from "@/utils/logger.js";
 
 // 配置常量
-const STORAGE_KEY = "cloudpaste_site_config";
-const CACHE_TTL = 24 * 60 * 60 * 1000; // 24小时缓存时间
+const STORAGE_KEY = "cloudpaste_site_config_v2";
+const CACHE_TTL = 60 * 1000;
 const log = createLogger("SiteConfig");
 
 // ===== Favicon 工具函数 =====
@@ -113,7 +113,7 @@ export const useSiteConfigStore = defineStore("siteConfig", () => {
   const isInitialized = ref(false);
 
   // 缓存：只在需要时写入，避免首次加载就占用 localStorage
-  const storedConfig = useLocalStorage(STORAGE_KEY, null, { writeDefaults: false });
+  const storedConfig = useLocalStorage(STORAGE_KEY, {}, { writeDefaults: false });
 
   // ===== 计算属性 =====
 
@@ -162,12 +162,6 @@ export const useSiteConfigStore = defineStore("siteConfig", () => {
         if (config.footerMarkdown !== undefined) {
           siteFooterMarkdown.value = config.footerMarkdown; // 直接使用缓存值，包括空字符串
         }
-        if (config.customHead !== undefined) {
-          siteCustomHead.value = config.customHead || "";
-        }
-        if (config.customBody !== undefined) {
-          siteCustomBody.value = config.customBody || "";
-        }
         if (config.homeEditorEnabled !== undefined) {
           siteHomeEditorEnabled.value = !!config.homeEditorEnabled;
         }
@@ -207,14 +201,16 @@ export const useSiteConfigStore = defineStore("siteConfig", () => {
    */
   const saveToStorage = () => {
     try {
+      if (siteCustomHead.value || siteCustomBody.value) {
+        storedConfig.value = null;
+        return;
+      }
       const config = {
         title: siteTitle.value,
         faviconUrl: siteFaviconUrl.value,
         announcementEnabled: siteAnnouncementEnabled.value,
         announcementContent: siteAnnouncementContent.value,
         footerMarkdown: siteFooterMarkdown.value,
-        customHead: siteCustomHead.value,
-        customBody: siteCustomBody.value,
         homeEditorEnabled: siteHomeEditorEnabled.value,
         uploadPageEnabled: siteUploadPageEnabled.value,
         mountExplorerEnabled: siteMountExplorerEnabled.value,
@@ -661,7 +657,7 @@ export const useSiteConfigStore = defineStore("siteConfig", () => {
     siteMountExplorerEnabled.value = true;
     lastUpdated.value = null;
     isInitialized.value = false;
-    storedConfig.remove?.();
+    storedConfig.value = null;
 
     // 重置favicon为默认
     updatePageFavicon("");

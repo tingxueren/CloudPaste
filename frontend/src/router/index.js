@@ -462,23 +462,10 @@ router.beforeEach(async (to, from, next) => {
     const authStore = useAuthStore();
     const siteConfigStore = useSiteConfigStore();
 
-    // 确保初始化完成，避免刷新时的认证闪烁
-    if (!authStore.initialized) {
-      await authStore.initialize();
-    }
-
-    // 确保站点配置已初始化：用于“前台入口开关（隐藏入口 + 禁止访问路由）”
-    if (!siteConfigStore.isInitialized && typeof siteConfigStore.initialize === "function") {
-      await siteConfigStore.initialize();
-    }
-
-    // 自动游客会话：在首次未认证状态下尝试一次基于 Guest API Key 的登录
-    // 统一在任意路由入口触发一次（包括 /admin 相关路由），由 maybeAutoGuestLogin 自身通过 guestAutoTried 控制只尝试一次
-    if (!authStore.isAuthenticated && authStore.authType === "none") {
-      if (typeof authStore.maybeAutoGuestLogin === "function") {
-        await authStore.maybeAutoGuestLogin();
-      }
-    }
+    await Promise.all([
+      authStore.initialize().then(() => authStore.maybeAutoGuestLogin()),
+      siteConfigStore.initialize(),
+    ]);
 
     // 如果需要认证且认证状态需要重新验证，则进行验证
     if (to.meta.requiresAuth && authStore.needsRevalidation) {

@@ -21,7 +21,7 @@ export async function onRequest(context) {
     return new Response(modifiedText, {
       headers: {
         "Content-Type": "application/javascript",
-        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "Cache-Control": "private, max-age=60, must-revalidate",
       },
     });
   }

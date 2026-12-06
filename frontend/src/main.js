@@ -124,10 +124,6 @@ app.use(
 // 注册自定义指令
 app.directive("context-menu", contextMenuDirective);
 
-// 导入并初始化认证Store和站点配置Store
-import { useAuthStore } from "./stores/authStore.js";
-import { useSiteConfigStore } from "./stores/siteConfigStore.js";
-
 // 导入路由工具函数
 import { routerUtils } from "./router";
 import { useLocalStorage } from "@vueuse/core";
@@ -183,16 +179,3 @@ if (savedLang.value && i18n.global.locale.value !== savedLang.value) {
 
 // 挂载应用
 app.mount("#app");
-
-// 初始化认证Store和站点配置Store（在应用挂载后）
-const authStore = useAuthStore();
-const siteConfigStore = useSiteConfigStore();
-
-// 并行初始化两个Store
-Promise.all([authStore.initialize(), siteConfigStore.initialize()])
-  .then(() => {
-    log.debug("认证Store和站点配置Store初始化完成");
-  })
-  .catch((error) => {
-    log.error("Store初始化失败:", error);
-  });

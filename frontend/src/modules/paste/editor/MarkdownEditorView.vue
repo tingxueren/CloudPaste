@@ -156,7 +156,7 @@ const rawShareLink = computed(() => {
 });
 
 const formatCountdownText = (seconds) => t("markdown.linkExpireIn", { seconds });
-const isPlainTextMode = ref(false);
+const isPlainTextMode = useLocalStorage("cloudpaste-plain-text-mode", window.matchMedia("(pointer: coarse) and (max-width: 767px)").matches);
 const editorContent = ref("");
 const currentEditor = ref(null);
 
