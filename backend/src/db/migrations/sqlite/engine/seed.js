@@ -506,7 +506,7 @@ export async function createDefaultAdmin(db) {
   await db
     .prepare(
       `INSERT OR IGNORE INTO ${DbTables.ADMINS} (id, username, password)
-       VALUES (?, ?, ?)`,
+       SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM ${DbTables.ADMINS})`,
     )
     .bind(adminId, "admin", defaultPassword)
     .run();
