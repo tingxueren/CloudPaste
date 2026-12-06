@@ -70,6 +70,8 @@ export async function applyMigrations(runtime, migrations) {
 
   assertUniqueMigrationIds(list);
   await ensureSchemaMigrationsTable(db);
+  const appliedIds = await getAppliedMigrationIds(db);
+  if (list.every((migration) => appliedIds.has(migration.id))) return;
 
   const insertSql =
     typeof dialect?.buildInsertIgnoreSql === "function"
