@@ -784,6 +784,17 @@ export async function runLegacyMigrationByVersion(db, version) {
       }
       break;
 
+    case 35: {
+      const columns = await db.prepare(`PRAGMA table_info(${DbTables.FILES})`).all();
+      if (!columns.results.some((column) => column.name === "is_public")) {
+        await db.batch([
+          db.prepare(`ALTER TABLE ${DbTables.FILES} ADD COLUMN is_public BOOLEAN NOT NULL DEFAULT 0`),
+          db.prepare(`UPDATE ${DbTables.FILES} SET is_public = 1`),
+        ]);
+      }
+      break;
+    }
+
     case 34: {
       console.log("版本34：新增 metrics_cache（用量快照缓存）+ 默认快照刷新任务...");
       try {

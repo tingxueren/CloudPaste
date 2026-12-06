@@ -101,6 +101,7 @@
           :loading="loading || searchLoading"
           @toggle-select="toggleSelectItem"
           @toggle-select-all="toggleSelectAll"
+          @visibility="file => updateFileMetadata({ id: file.id, is_public: !file.is_public })"
           @edit="openEditModal"
           @preview="openPreviewModal"
           @delete="handleFileDelete"

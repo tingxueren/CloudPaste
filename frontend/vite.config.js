@@ -87,6 +87,10 @@ export default defineConfig(({ command, mode }) => {
 
           // PWA缓存策略
           runtimeCaching: [
+            {
+              urlPattern: ({ request, url }) => request.headers.has("Authorization") || /^\/api\/(s|share|paste|pastes|raw|files)(\/|$)/.test(url.pathname) || url.searchParams.has("X-Amz-Signature"),
+              handler: "NetworkOnly",
+            },
             // 应用静态资源 - StaleWhileRevalidate
             {
               urlPattern: ({ request }) => request.destination === "style" || request.destination === "script" || request.destination === "worker",

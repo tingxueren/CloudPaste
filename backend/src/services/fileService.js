@@ -156,7 +156,7 @@ export class FileService {
     const fileType = await GetFileType(file.filename, this.db);
     const fileTypeName = await getFileTypeName(file.filename, this.db);
 
-    const useProxyFlag = file.use_proxy ?? 0;
+    const useProxyFlag = file.is_public ? (file.use_proxy ?? 0) : 1;
     const storageUrlProxy = file.url_proxy || null;
 
     const baseOrigin = options.baseOrigin || null;
@@ -222,6 +222,7 @@ export class FileService {
       size: file.size,
       remark: file.remark,
       created_at: file.created_at,
+      is_public: Boolean(file.is_public),
       requires_password: requiresPassword,
       views: file.views,
       max_views: file.max_views,
@@ -322,6 +323,10 @@ export class FileService {
     }
 
     // 处理Worker代理访问设置
+    if (updateData.is_public !== undefined) {
+      if (typeof updateData.is_public !== "boolean") throw new ValidationError("可见性必须是布尔值");
+      finalUpdateData.is_public = updateData.is_public ? 1 : 0;
+    }
     if (updateData.use_proxy !== undefined) {
       finalUpdateData.use_proxy = updateData.use_proxy ? 1 : 0;
     }
@@ -533,7 +538,7 @@ export class FileService {
       }
     }
 
-    const useProxyFlag = file.use_proxy ?? 0;
+    const useProxyFlag = file.is_public ? (file.use_proxy ?? 0) : 1;
     const storageUrlProxy = file.url_proxy || null;
 
     let linkType = "proxy";
@@ -785,7 +790,7 @@ export class FileService {
       }
     }
 
-    const useProxyFlag = file.use_proxy ?? 0;
+    const useProxyFlag = file.is_public ? (file.use_proxy ?? 0) : 1;
     const storageUrlProxy = file.url_proxy || null;
 
     let linkType = "proxy";

@@ -21,6 +21,7 @@ export function useShareUploadDomain() {
     remark: formData.remark || "",
     password: formData.password || "",
     expires_in: formData.expires_in || "0",
+    is_public: formData.is_public === true,
     max_views: Math.max(0, Number(formData.max_views) || 0),
   });
 

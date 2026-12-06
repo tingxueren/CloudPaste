@@ -241,6 +241,7 @@ export class S3Driver {
             slug: merged.slug,
             password: basePayload.password || meta.password || null,
             expires_in: basePayload.expires_in,
+            is_public: basePayload.is_public,
             max_views: basePayload.max_views,
           });
         } catch {}
@@ -274,6 +275,7 @@ export class S3Driver {
           remark: basePayload.remark,
           password: basePayload.password,
           expires_in: basePayload.expires_in,
+          is_public: basePayload.is_public,
           max_views: basePayload.max_views,
           use_proxy: basePayload.use_proxy,
           original_filename: basePayload.original_filename ?? false,
@@ -323,6 +325,7 @@ export class S3Driver {
       remark: basePayload.remark || "",
       password: basePayload.password || "",
       expires_in: basePayload.expires_in || "0",
+      is_public: basePayload.is_public ?? false,
       max_views: basePayload.max_views ?? 0,
       use_proxy: basePayload.use_proxy,
       original_filename: basePayload.original_filename,
@@ -350,6 +353,7 @@ export class S3Driver {
             remark: meta.remark,
             password: meta.password,
             expires_in: meta.expires_in,
+            is_public: meta.is_public,
             max_views: meta.max_views,
             use_proxy: meta.use_proxy,
             original_filename: meta.original_filename,
@@ -386,6 +390,7 @@ export class S3Driver {
           "remark",
           "password",
           "expires_in",
+          "is_public",
           "max_views",
           "use_proxy",
           "original_filename",
@@ -484,6 +489,7 @@ export class S3Driver {
             remark: merged.remark,
             password: merged.password,
             expires_in: merged.expires_in,
+            is_public: merged.is_public,
             max_views: merged.max_views,
           });
         } catch {}
@@ -512,6 +518,7 @@ export class S3Driver {
           remark: meta.remark ?? basePayload.remark,
           password: meta.password ?? basePayload.password,
           expires_in: meta.expires_in ?? basePayload.expires_in,
+          is_public: meta.is_public ?? basePayload.is_public,
           max_views: meta.max_views ?? basePayload.max_views,
         });
         if (commitRes?.data) {

@@ -82,6 +82,7 @@
 
         <!-- 文件详细信息 -->
         <div class="p-4 grid grid-cols-2 gap-4 text-sm bg-gray-50 dark:bg-gray-700/50">
+          <button class="text-left" role="switch" :aria-checked="Boolean(file.is_public)" @click="emit('visibility', file)">可见性 · {{ file.is_public ? "公开" : "私密" }}</button>
           <!-- 文件大小 -->
           <div>
             <div class="text-xs font-medium uppercase" :class="darkMode ? 'text-gray-500' : 'text-gray-500'">大小</div>
@@ -208,6 +209,7 @@ const props = defineProps({
 
 const isAdmin = computed(() => props.userType === "admin");
 const emit = defineEmits([
+  "visibility",
   "toggle-select",
   "toggle-select-all",
   "preview",
@@ -464,6 +466,13 @@ const fileColumns = computed(() => [
 
       return h("span", { class: `${badgeClass} inline-block text-center w-fit` }, text);
     },
+  },
+
+  {
+    key: "is_public",
+    type: "display",
+    header: "可见性",
+    render: (file) => h("button", { type: "button", role: "switch", "aria-checked": Boolean(file.is_public), onClick: () => emit("visibility", file) }, file.is_public ? "公开" : "私密"),
   },
 
   // 创建时间列

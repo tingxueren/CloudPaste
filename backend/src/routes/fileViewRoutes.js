@@ -2,6 +2,7 @@
  * 文件查看路由
  * 处理文件分享的查看、下载、预览功能
  */
+import { requireShareReader } from "../security/helpers/shareVisibility.js";
 import { Hono } from "hono";
 import { getEncryptionSecret } from "../utils/environmentUtils.js";
 import { handleFileDownload, checkAndDeleteExpiredFile } from "../services/fileViewService.js";
@@ -35,7 +36,9 @@ async function handleShareDelivery(c, { forceDownload, forceProxy }) {
   }
 
   const url = new URL(c.req.url);
-  const passwordParam = url.searchParams.get("password");
+  requireShareReader(c, file);
+  const encodedPassword = c.req.header("X-Share-Password");
+  const passwordParam = encodedPassword ? decodeURIComponent(encodedPassword) : url.searchParams.get("password");
 
   if (file.password) {
     if (!passwordParam) {
@@ -56,9 +59,14 @@ async function handleShareDelivery(c, { forceDownload, forceProxy }) {
     throw new AuthorizationError("文件不可访问");
   }
 
-  return handleFileDownload(slug, db, encryptionSecret, c.req.raw, forceDownload, repositoryFactory, {
+  const response = await handleFileDownload(slug, db, encryptionSecret, c.req.raw, forceDownload, repositoryFactory, {
+    file,
     forceProxy: !!forceProxy,
   });
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("Content-Security-Policy", "sandbox; default-src 'none'");
+  return response;
 }
 
 // Share 本地代理入口 /api/s/:slug（等价 FS 的 /api/p）

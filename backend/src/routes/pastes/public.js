@@ -1,53 +1,12 @@
-import { ApiStatus, UserType } from "../../constants/index.js";
-import { AppError, ValidationError, AuthenticationError, NotFoundError } from "../../http/errors.js";
+import { ApiStatus } from "../../constants/index.js";
+import { AppError, ValidationError, AuthenticationError } from "../../http/errors.js";
 import { jsonOk } from "../../utils/common.js";
 import { getPasteBySlug, verifyPastePassword, incrementAndCheckPasteViews, isPasteAccessible } from "../../services/pasteService.js";
-import { resolvePrincipal } from "../../security/helpers/principal.js";
+import { requireShareReader } from "../../security/helpers/shareVisibility.js";
 import { getEncryptionSecret } from "../../utils/environmentUtils.js";
 import { useRepositories } from "../../utils/repositories.js";
 import { ProxySignatureService } from "../../services/ProxySignatureService.js";
 import { PASTE_URL_PROXY_TICKET_PATH } from "./urlProxyConfig.js";
-
-// 可选解析当前访问者身份（管理员 / API Key 用户），匿名时返回 null
-const resolveOptionalPrincipal = (c) => {
-  try {
-    const identity = resolvePrincipal(c, { allowedTypes: [UserType.ADMIN, UserType.API_KEY], allowGuest: true });
-    return identity;
-  } catch (e) {
-    return null;
-  }
-};
-
-// 检查当前访问者是否有权访问指定文本（用于 is_public 控制）
-const ensurePasteVisibility = (c, paste) => {
-  if (!paste) return;
-
-  // 公开文本：任何持有链接的人都可以访问
-  if (paste.is_public === 1 || paste.is_public === true || paste.is_public === null || paste.is_public === undefined) {
-    return;
-  }
-
-  // 非公开文本：仅管理员和创建者可访问
-  const identity = resolveOptionalPrincipal(c);
-  if (!identity) {
-    // 匿名或无法识别身份时直接隐藏资源存在性
-    throw new NotFoundError("文本分享不存在或已被删除");
-  }
-
-  if (identity.isAdmin) {
-    return;
-  }
-
-  const createdBy = paste.created_by;
-  const userId = identity.userId;
-
-  // 对于 API Key 用户，created_by 形如 "apikey:<id>"
-  const isApiKeyOwner = identity.type === UserType.API_KEY && typeof createdBy === "string" && createdBy === `apikey:${userId}`;
-
-  if (!isApiKeyOwner) {
-    throw new NotFoundError("文本分享不存在或已被删除");
-  }
-};
 
 export const registerPastesPublicRoutes = (router) => {
   // URL 内容代理（Query Ticket 版）
@@ -86,7 +45,8 @@ export const registerPastesPublicRoutes = (router) => {
     const paste = await getPasteBySlug(db, slug);
 
     // 先根据 is_public 与当前访客身份控制访问
-    ensurePasteVisibility(c, paste);
+    requireShareReader(c, paste);
+    c.header("Cache-Control", "private, no-store");
 
     if (paste.has_password) {
       // 加密文本在验证密码前不应泄露标题、备注等敏感信息
@@ -153,10 +113,12 @@ export const registerPastesPublicRoutes = (router) => {
       throw new ValidationError("请提供密码");
     }
 
+    requireShareReader(c, await getPasteBySlug(db, slug));
     const paste = await verifyPastePassword(db, slug, password, false);
 
     // 再次根据 is_public 与当前访客身份控制访问
-    ensurePasteVisibility(c, paste);
+    requireShareReader(c, paste);
+    c.header("Cache-Control", "private, no-store");
     const result = await incrementAndCheckPasteViews(db, paste.id, paste.max_views);
 
     if (result.isLastNormalAccess) {
@@ -209,7 +171,8 @@ export const registerPastesPublicRoutes = (router) => {
       const paste = await getPasteBySlug(db, slug);
 
       // 原始内容同样受 is_public 控制
-      ensurePasteVisibility(c, paste);
+      requireShareReader(c, paste);
+      c.header("Cache-Control", "private, no-store");
 
       if (paste.has_password) {
         if (!password) {

@@ -14,6 +14,7 @@ import { LinkService } from "../storage/link/LinkService.js";
 import { FileService } from "../services/fileService.js";
 import { getEncryptionSecret } from "../utils/environmentUtils.js";
 import { getPrincipal } from "../security/middleware/securityContext.js";
+import { usePolicy } from "../security/policies/policies.js";
 
 const proxyLinkRoutes = new Hono();
 
@@ -118,11 +119,13 @@ proxyLinkRoutes.post("/api/proxy/link", async (c) => {
 
   switch (type) {
     case "fs": {
+      await usePolicy("fs.read", { pathResolver: () => path })(c, async () => {});
       const storageLink = await linkService.getFsUpstreamLink(path, userIdOrInfo, userType, {
         forceDownload: true,
         request: c.req.raw,
       });
 
+      if (!principal.isAdmin && Object.keys(storageLink?.headers || {}).length) throw new AuthorizationError("上游请求头仅供管理员使用");
       if (!storageLink || !storageLink.url) {
         throw new NotFoundError("FS path does not have a resolvable link");
       }
@@ -138,6 +141,7 @@ proxyLinkRoutes.post("/api/proxy/link", async (c) => {
 
     case "share": {
       const file = await fileService.getFileBySlug(slug);
+      if (!file.is_public || file.password) throw new NotFoundError("File is not accessible");
       const access = fileService.isFileAccessible(file);
       if (!access.accessible) {
         if (access.reason === "expired") {
@@ -157,6 +161,8 @@ proxyLinkRoutes.post("/api/proxy/link", async (c) => {
       if (!storageLink || !storageLink.url) {
         throw new NotFoundError("Share file does not have a resolvable link");
       }
+
+      if (!principal.isAdmin && Object.keys(storageLink.headers || {}).length) throw new AuthorizationError("上游请求头仅供管理员使用");
 
       return c.json(
         buildLinkResponse({

@@ -228,6 +228,10 @@
         <!-- 分享设置表单 -->
         <div class="mt-6 border-t pt-4 w-full overflow-hidden" :class="darkMode ? 'border-gray-700' : 'border-gray-200'">
           <h3 class="text-lg font-medium mb-4" :class="darkMode ? 'text-gray-200' : 'text-gray-700'">{{ t("file.shareSettings") }}</h3>
+          <label class="flex items-center gap-2 mb-4 text-sm">
+            <input type="checkbox" role="switch" v-model="formData.is_public" />
+            {{ t("markdown.form.visibility") }} · {{ formData.is_public ? t("markdown.form.publicAccess") : t("markdown.form.privateAccess") }}
+          </label>
           <!-- 使用与FileUploader相同的表单布局 -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <!-- 备注 -->
@@ -771,6 +775,7 @@ const buildPayload = () => {
     remark: formData.remark || "",
     password: formData.password || "",
     expires_in: formData.expires_in || "0",
+    is_public: formData.is_public === true,
     max_views: Math.max(0, Number(formData.max_views) || 0),
   };
 };

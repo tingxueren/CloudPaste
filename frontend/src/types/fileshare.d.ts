@@ -9,6 +9,7 @@ export interface FileshareItem {
   remark?: string;
   views?: number;
   max_views?: number | null;
+  is_public?: boolean | 0 | 1;
   expires_at?: string | null;
   is_expired?: boolean;
   requires_password?: boolean;

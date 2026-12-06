@@ -38,7 +38,7 @@ export async function createPasteTables(db) {
         expires_at DATETIME,
         max_views INTEGER,
         views INTEGER DEFAULT 0,
-        is_public BOOLEAN NOT NULL DEFAULT 1,
+        is_public BOOLEAN NOT NULL DEFAULT 0,
         created_by TEXT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -215,6 +215,7 @@ export async function createFileTables(db) {
         expires_at DATETIME,
         max_views INTEGER,
         views INTEGER DEFAULT 0,
+        is_public BOOLEAN NOT NULL DEFAULT 0,
         use_proxy BOOLEAN DEFAULT 0,
 
         -- 元数据

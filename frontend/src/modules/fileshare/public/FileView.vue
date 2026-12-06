@@ -48,7 +48,8 @@
       <!-- 文件信息和操作界面 -->
       <div v-else class="file-content flex flex-col flex-1">
         <!-- 文件信息 -->
-        <FileViewInfo :fileInfo="fileInfo" :darkMode="darkMode" />
+        <PrivateFilePreview v-if="!fileInfo.is_public" :file="fileInfo" />
+        <FileViewInfo v-else :fileInfo="fileInfo" :darkMode="darkMode" />
 
         <!-- 文件操作按钮 -->
         <FileViewActions :fileInfo="fileInfo" :darkMode="darkMode" @edit="openEditModal" @delete="handleFileDeleted" @refresh-file-info="refreshFileInfo" />
@@ -82,6 +83,7 @@ const fileShareStore = useFileShareStore();
 const { showError, showSuccess } = useGlobalMessage();
 
 // 导入子组件
+import PrivateFilePreview from "./components/PrivateFilePreview.vue";
 import FileViewInfo from "@/modules/fileshare/public/components/FileViewInfo.vue";
 import FileViewPassword from "@/modules/fileshare/public/components/FileViewPassword.vue";
 import FileViewActions from "@/modules/fileshare/public/components/FileViewActions.vue";
@@ -165,7 +167,7 @@ const loadFileInfo = async (force = false) => {
     }
 
     // force=true 时跳过缓存，确保拿到最新数据
-    const data = await fileShareStore.fetchBySlug(fileSlug, { useCache: !force });
+    const data = await fileShareStore.fetchBySlug(fileSlug, { useCache: false });
 
     fileInfo.value = {
       ...data,

@@ -24,6 +24,11 @@
             />
           </div>
 
+          <label class="mb-4 flex items-center gap-2 text-sm">
+            <input type="checkbox" role="switch" v-model="fileData.is_public" />
+            可见性 · {{ fileData.is_public ? "公开" : "私密" }}
+          </label>
+
           <!-- 短链接 -->
           <div class="mb-4">
             <label class="block text-sm font-medium mb-1 text-gray-700 dark:text-gray-300"> 自定义短链接 </label>
@@ -182,6 +187,7 @@ const fileData = reactive({
   filename: "",
   slug: "",
   remark: "",
+  is_public: false,
   max_views: null,
   expires_at: null,
   password: "",
@@ -201,6 +207,7 @@ watch(
       fileData.filename = newFile.filename;
       fileData.slug = newFile.slug || "";
       fileData.remark = newFile.remark || "";
+      fileData.is_public = Boolean(newFile.is_public);
       fileData.max_views = newFile.max_views || null;
       fileData.expires_at = newFile.expires_at || null;
       fileData.password = ""; // 出于安全考虑不回显密码
@@ -253,6 +260,7 @@ const saveChanges = () => {
       id: fileData.id,
       slug: fileData.slug.trim() || null,
       remark: fileData.remark.trim() || null,
+      is_public: fileData.is_public,
       max_views: fileData.max_views !== null ? parseInt(fileData.max_views, 10) : null,
       use_proxy: fileData.use_proxy,
     };

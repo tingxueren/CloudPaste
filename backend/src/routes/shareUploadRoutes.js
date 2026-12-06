@@ -54,6 +54,7 @@ router.put("/api/upload-direct/:filename", requireFilesCreate, async (c) => {
     remark: c.req.query("remark") || "",
     password: c.req.query("password") || null,
     expiresIn: getQueryInt(c, "expires_in", 0),
+    isPublic: getQueryBool(c, "is_public", false),
     maxViews: getQueryInt(c, "max_views", 0),
     override: getQueryBool(c, "override", false),
     useProxy: c.req.query("use_proxy") != null ? getQueryBool(c, "use_proxy", true) : undefined,
@@ -176,6 +177,7 @@ router.put("/api/share/upload", requireFilesCreate, async (c) => {
     remark: options.remark || "",
     password: options.password || null,
     expiresIn: Number(options.expires_in || 0),
+    isPublic: options.is_public === true,
     maxViews: Number(options.max_views || 0),
     override: false,
     useProxy: options.use_proxy !== undefined ? !!options.use_proxy : undefined,
@@ -235,6 +237,7 @@ router.post("/api/share/upload", requireFilesCreate, parseFormData, async (c) =>
     remark,
     password,
     expiresIn,
+    isPublic: formData.get("is_public") === "true",
     maxViews,
     override: false,
     useProxy:useProxyRaw === "true"? true: useProxyRaw === "false"? false: undefined,
@@ -297,7 +300,7 @@ router.post("/api/share/commit", requireFilesCreate, async (c) => {
   const { type: userType, userId, apiKeyInfo } = principalInfo;
   const userIdOrInfo = userType === UserType.ADMIN ? userId : apiKeyInfo;
 
-  const { key, storage_config_id, filename, size, etag, sha256, slug, remark, password, expires_in, max_views, use_proxy, original_filename } =
+  const { key, storage_config_id, filename, size, etag, sha256, slug, remark, password, expires_in, is_public, max_views, use_proxy, original_filename } =
     body || {};
   if (!filename) {
     throw new ValidationError("缺少 filename");
@@ -323,6 +326,7 @@ router.post("/api/share/commit", requireFilesCreate, async (c) => {
     remark: remark || "",
     password: password || null,
     expiresIn: Number(expires_in) || 0,
+    isPublic: is_public === true,
     maxViews: Number(max_views) || 0,
     useProxy: use_proxy !== undefined ? !!use_proxy : undefined,
     originalFilename: !!original_filename,

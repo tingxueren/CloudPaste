@@ -97,6 +97,7 @@ export class PasteRepository extends BaseRepository {
     // 确保包含必要的时间戳
     const dataWithTimestamp = {
       ...pasteData,
+      is_public: pasteData.is_public === true || pasteData.is_public === 1 ? 1 : 0,
       created_at: pasteData.created_at || new Date().toISOString(),
       updated_at: pasteData.updated_at || new Date().toISOString(),
     };
@@ -354,6 +355,7 @@ export class PasteRepository extends BaseRepository {
     // 确保包含必要的时间戳
     const dataWithTimestamp = {
       ...pasteData,
+      is_public: pasteData.is_public === true || pasteData.is_public === 1 ? 1 : 0,
       created_at: pasteData.created_at || new Date().toISOString(),
       updated_at: pasteData.updated_at || new Date().toISOString(),
     };

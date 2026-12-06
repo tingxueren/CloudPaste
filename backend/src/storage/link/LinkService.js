@@ -116,6 +116,10 @@ export class LinkService {
     const useProxyFlag = file?.use_proxy ?? 0;
     const slug = file?.slug || null;
 
+    if (mode === "client" && (!file?.is_public || file.password)) {
+      return createProxyLink(buildShareProxyPath(slug, file.filename, { download: forceDownload }));
+    }
+
     // 分享记录缺少存储信息时，只能走应用层代理链路
     if (!file || !file.storage_config_id || !file.storage_path || !file.storage_type || !slug) {
       if (mode === "proxy") {

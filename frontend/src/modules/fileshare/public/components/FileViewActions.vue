@@ -85,6 +85,7 @@
 </template>
 
 <script setup>
+import { openPrivateFile } from "../../privateFile.js";
 import { ref, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { copyToClipboard } from "@/utils/clipboard";
@@ -151,6 +152,7 @@ const previewFile = async () => {
   if (!props.fileInfo) return;
 
   try {
+    if (!props.fileInfo.is_public) return await openPrivateFile(props.fileInfo, true);
     if (props.fileInfo.type === FileType.OFFICE) {
       const officePreviewUrl = await fileshareService.getOfficePreviewUrl(props.fileInfo, {
         provider: "microsoft",
@@ -187,10 +189,11 @@ const previewFile = async () => {
  * 下载文件
  * 通过创建隐藏的a元素并模拟点击下载文件
  */
-const downloadFile = () => {
+const downloadFile = async () => {
   if (!props.fileInfo) return;
 
   try {
+    if (!props.fileInfo.is_public) return await openPrivateFile(props.fileInfo);
     const downloadUrl = fileshareService.getPermanentDownloadUrl(props.fileInfo);
     if (!downloadUrl) {
       throw new Error(t("fileView.errors.serverError"));
@@ -209,7 +212,7 @@ const downloadFile = () => {
   } catch (error) {
     log.error("下载文件失败:", error);
     const fallbackUrl = fileshareService.getPermanentDownloadUrl(props.fileInfo);
-    if (fallbackUrl) {
+    if (props.fileInfo.is_public && fallbackUrl) {
       window.open(fallbackUrl, "_blank");
     }
     showError(`${t("fileView.actions.downloadFailed")}: ${error.message || t("fileView.errors.unknown")}`);

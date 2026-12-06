@@ -126,6 +126,7 @@ export class FileRepository extends BaseRepository {
     // 确保包含必要的时间戳
     const dataWithTimestamp = {
       ...fileData,
+      is_public: fileData.is_public === true || fileData.is_public === 1 ? 1 : 0,
       created_at: fileData.created_at || new Date().toISOString(),
       updated_at: fileData.updated_at || new Date().toISOString(),
     };
@@ -381,7 +382,7 @@ export class FileRepository extends BaseRepository {
         f.id, f.filename, f.slug, f.storage_path, f.storage_config_id,
         f.storage_type, f.file_path, f.mimetype, f.size, f.remark,
         f.created_at, f.views, f.max_views, f.expires_at, f.etag,
-        f.password, f.created_by, f.use_proxy,
+        f.password, f.created_by, f.use_proxy, f.is_public,
         s.name as storage_config_name,
         CASE
           WHEN f.storage_type = 'S3'
@@ -530,7 +531,7 @@ export class FileRepository extends BaseRepository {
         f.id, f.filename, f.slug, f.storage_path, f.storage_config_id,
         f.storage_type, f.file_path, f.mimetype, f.size, f.remark,
         f.created_at, f.views, f.max_views, f.expires_at, f.etag,
-        f.password, f.created_by, f.use_proxy,
+        f.password, f.created_by, f.use_proxy, f.is_public,
         s.name as storage_config_name,
         CASE
           WHEN f.storage_type = 'S3'

@@ -38,7 +38,7 @@ CREATE TABLE pastes (
   expires_at DATETIME,
   max_views INTEGER,
   views INTEGER DEFAULT 0,  
-  is_public BOOLEAN NOT NULL DEFAULT 1,
+  is_public BOOLEAN NOT NULL DEFAULT 0,
   created_by TEXT,                     -- 创建者标识（管理员ID或API密钥ID）
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -139,6 +139,7 @@ CREATE TABLE files (
   expires_at DATETIME,                 -- 过期时间
   max_views INTEGER,                   -- 最大查看次数
   views INTEGER DEFAULT 0,             -- 当前查看次数
+  is_public BOOLEAN NOT NULL DEFAULT 0,
   use_proxy BOOLEAN DEFAULT 0,         -- 是否使用代理访问
 
   -- 元数据

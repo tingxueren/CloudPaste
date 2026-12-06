@@ -145,6 +145,7 @@ app.use("*", async (c, next) => {
         // FS / Share 流式上传自定义头
         "X-FS-Filename",
         "X-FS-Options",
+        "X-Share-Password",
         "X-Share-Filename",
         "X-Share-Options",
       ],

@@ -535,6 +535,7 @@ let offlineOperationLock = false;
 // 处理离线操作（PWA
 // 处理成功响应的业务数据存储（PWA离线）
 async function handleSuccessfulResponse(endpoint, options, responseData) {
+  if (/^(?:\/)?(?:pastes?|share|upload)(?:\/|$)/.test(endpoint) && responseData?.data?.is_public !== true && responseData?.data?.is_public !== 1) return;
   try {
     const { pwaUtils } = await import("../pwa/pwaManager.js");
     if (!pwaUtils || !pwaUtils.storage) return;

@@ -11,6 +11,7 @@ const DEFAULT_FORM_STATE = () => ({
   remark: "",
   password: "",
   expires_in: "0",
+  is_public: false,
   max_views: 0,
 });
 

@@ -201,7 +201,7 @@ export async function createPaste(db, pasteData, created_by, repositoryFactory =
     password: passwordHash,
     expires_at: pasteData.expires_at || null,
     max_views: pasteData.max_views || null,
-    is_public: typeof pasteData.is_public === "boolean" ? (pasteData.is_public ? 1 : 0) : 1,
+    is_public: pasteData.is_public === true ? 1 : 0,
     created_by: created_by,
     created_at: createdAt,
     updated_at: createdAt,
@@ -218,7 +218,7 @@ export async function createPaste(db, pasteData, created_by, repositoryFactory =
     remark: pasteData.remark,
     expires_at: pasteData.expires_at,
     max_views: pasteData.max_views,
-    is_public: typeof pasteData.is_public === "boolean" ? pasteData.is_public : true,
+    is_public: pasteData.is_public === true,
     hasPassword: !!passwordHash,
     created_at: createdAt,
   };

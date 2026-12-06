@@ -1,3 +1,4 @@
+import { requireShareReader } from "../../security/helpers/shareVisibility.js";
 import { ApiStatus } from "../../constants/index.js";
 import { AppError, NotFoundError, AuthorizationError, ValidationError } from "../../http/errors.js";
 import { jsonOk } from "../../utils/common.js";
@@ -15,6 +16,8 @@ export const registerFilesPublicRoutes = (router) => {
     const requestUrl = new URL(c.req.url);
 
     const file = await getFileBySlug(db, slug);
+    requireShareReader(c, file);
+    c.header("Cache-Control", "private, no-store");
     const requiresPassword = !!file.password;
 
     if (!requiresPassword) {
@@ -63,6 +66,8 @@ export const registerFilesPublicRoutes = (router) => {
     }
 
     const file = await getFileBySlug(db, slug);
+    requireShareReader(c, file);
+    c.header("Cache-Control", "private, no-store");
     if (!file.password) {
       const repositoryFactory = useRepositories(c);
       const linkService = new LinkService(db, encryptionSecret, repositoryFactory);

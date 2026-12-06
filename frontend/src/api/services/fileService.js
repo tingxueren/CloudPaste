@@ -61,6 +61,7 @@ export async function completeFileUpload(data) {
     remark: data.remark,
     password: data.password,
     expires_in: data.expires_in ?? data.expiresIn,
+    is_public: data.is_public === true,
     max_views: data.max_views ?? data.maxViews,
     use_proxy: data.use_proxy ?? data.useProxy,
     original_filename: data.original_filename ?? data.originalFilename ?? false,
@@ -93,6 +94,7 @@ export async function uploadShareFile(options) {
     remark = "",
     password = "",
     expires_in = "0",
+    is_public = false,
     max_views = 0,
     use_proxy = undefined,
     original_filename = undefined,
@@ -114,6 +116,7 @@ export async function uploadShareFile(options) {
   if (remark) formData.append("remark", String(remark));
   if (password) formData.append("password", String(password));
   if (expires_in != null) formData.append("expires_in", String(expires_in));
+  formData.append("is_public", String(is_public === true));
   if (max_views != null) formData.append("max_views", String(max_views));
   if (use_proxy !== undefined) formData.append("use_proxy", use_proxy ? "true" : "false");
   if (original_filename !== undefined) {

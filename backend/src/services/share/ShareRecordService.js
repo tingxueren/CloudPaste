@@ -1,4 +1,4 @@
-import { ValidationError } from "../../http/errors.js";
+import { AuthorizationError, ValidationError } from "../../http/errors.js";
 import { ApiStatus, UserType } from "../../constants/index.js";
 import { generateFileId, generateUniqueFileSlug } from "../../utils/common.js";
 import { getSettingMetadata } from "../systemService.js";
@@ -36,6 +36,7 @@ export class ShareRecordService {
     override = false,
     password = null,
     expiresInHours = 0,
+    isPublic = false,
     maxViews = 0,
     useProxy = undefined,
     mimeType,
@@ -103,8 +104,11 @@ export class ShareRecordService {
     let views = 0;
 
     if (updateIfExists && storageConfigId && storagePath) {
-      const existing = await fileRepository.findByStoragePath(storageConfigId, storagePath, storageType).catch(() => null);
+      const existing = await fileRepository.findByStoragePath(storageConfigId, storagePath, storageType);
       if (existing) {
+        if (userType !== UserType.ADMIN && existing.created_by !== createdBy) {
+          throw new AuthorizationError("没有权限覆盖此文件分享");
+        }
         // 更新已有记录（覆盖模式）：不改变 slug/created_by/created_at
         await fileRepository.updateFile(existing.id, {
           filename,
@@ -113,6 +117,7 @@ export class ShareRecordService {
           etag: uploadResult?.etag || null,
           remark,
           expires_at: expiresAt,
+          is_public: isPublic === true ? 1 : 0,
           max_views: maxViewsValue,
           use_proxy: useProxyFlag,
           updated_at: now,
@@ -141,6 +146,7 @@ export class ShareRecordService {
           use_proxy: useProxyFlag,
           public_url: uploadResult?.publicUrl || null,
           etag: uploadResult?.etag || null,
+          is_public: isPublic === true ? 1 : 0,
           max_views: maxViewsValue,
           expires_at: expiresAt,
           views,
@@ -158,6 +164,7 @@ export class ShareRecordService {
           created_at: createdAt,
           requires_password: Boolean(password || existing.password),
           views: views,
+          is_public: isPublic === true ? 1 : 0,
           max_views: maxViewsValue,
           expires_at: expiresAt,
           url: `/file/${existing.slug}`,
@@ -185,6 +192,7 @@ export class ShareRecordService {
       remark,
       password: passwordHash,
       expires_at: expiresAt,
+      is_public: isPublic === true ? 1 : 0,
       max_views: maxViewsValue,
       use_proxy: useProxyFlag,
       created_by: createdBy,
@@ -211,6 +219,7 @@ export class ShareRecordService {
       use_proxy: useProxyFlag,
       public_url: uploadResult?.publicUrl || null,
       etag: uploadResult?.etag || null,
+      is_public: isPublic === true ? 1 : 0,
       max_views: maxViewsValue,
       expires_at: expiresAt,
       views: 0,
@@ -228,6 +237,7 @@ export class ShareRecordService {
       created_at: now,
       requires_password: Boolean(password),
       views: 0,
+      is_public: isPublic === true ? 1 : 0,
       max_views: maxViewsValue,
       expires_at: expiresAt,
       // 分享页 URL，前端通过该地址进入 fileshare 视图

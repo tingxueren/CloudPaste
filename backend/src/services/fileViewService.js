@@ -73,7 +73,7 @@ export class FileViewService {
   async handleFileDownload(slug, request, forceDownload = false, options = {}) {
     try {
       // 查询文件详情
-      const file = await getFileBySlug(this.db, slug, this.encryptionSecret);
+      const file = options.file ?? await getFileBySlug(this.db, slug, this.encryptionSecret);
 
       // 检查文件是否存在
       if (!file) {
@@ -84,7 +84,8 @@ export class FileViewService {
       if (file.password) {
         // 如果有密码，检查URL中是否包含密码参数
         const url = new URL(request.url);
-        const passwordParam = url.searchParams.get("password");
+        const encodedPassword = request.headers.get("X-Share-Password");
+        const passwordParam = encodedPassword ? decodeURIComponent(encodedPassword) : url.searchParams.get("password");
 
         if (!passwordParam) {
           return new Response("需要密码访问此文件", { status: 401 });

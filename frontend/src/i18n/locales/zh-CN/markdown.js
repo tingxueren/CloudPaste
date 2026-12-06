@@ -23,6 +23,7 @@ export default {
       maxViews: "最大查看次数",
       maxViewsPlaceholder: "限制查看次数（0为不限制）",
       visibility: "可见性",
+      privateAccess: "私密",
       publicAccess: "公开",
       publicAccessHelper: "关闭时仅管理员和创建者可访问",
       createShare: "创建分享",

@@ -1,3 +1,4 @@
+import { openPrivateFile } from "../privateFile.js";
 import { ref, reactive, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { copyToClipboard } from "@/utils/clipboard.js";
@@ -303,6 +304,7 @@ export function useFileManagement(userType = "admin", { confirmFn } = {}) {
 
     try {
       const detail = await ensureLinks(file);
+      if (!detail.is_public) return await openPrivateFile(detail, true);
       // 检查是否为Office文件
       const { FileType } = await import("@/utils/fileTypes.js");
       if (detail.type === FileType.OFFICE) {
@@ -339,6 +341,7 @@ export function useFileManagement(userType = "admin", { confirmFn } = {}) {
 
       const detail = await ensureLinks(file);
 
+      if (!detail.is_public) return await openPrivateFile(detail);
       // 提取文件名，用于下载时的文件命名
       const fileName = detail.filename || "下载文件";
 
