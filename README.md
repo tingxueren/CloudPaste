@@ -1204,65 +1204,7 @@ location /dav {
 
 ### Project Structure
 
-```
-CloudPaste/
-├── frontend/                         # Frontend Vite + Vue 3 SPA
-│   ├── src/
-│   │   ├── api/                      # HTTP client & API services (no domain semantics)
-│   │   ├── modules/                  # Domain modules layer (by business area)
-│   │   │   ├── paste/                # Text sharing (editor / public view / admin)
-│   │   │   ├── fileshare/            # File sharing (public page / admin)
-│   │   │   ├── fs/                   # Mounted file system explorer (MountExplorer)
-│   │   │   ├── upload/               # Upload controller & upload views
-│   │   │   ├── storage-core/         # Storage drivers & Uppy wiring (low-level abstraction)
-│   │   │   ├── security/             # Frontend auth bridge & Authorization header helpers
-│   │   │   ├── pwa-offline/          # PWA offline queue & state
-│   │   │   └── admin/                # Admin panel (dashboard / settings / key management, etc.)
-│   │   ├── components/               # Reusable, cross-module UI components (no module imports)
-│   │   ├── composables/              # Shared composition APIs (file-system / preview / upload, etc.)
-│   │   ├── stores/                   # Pinia stores (auth / fileSystem / siteConfig, etc.)
-│   │   ├── router/                   # Vue Router configuration (single entry for all views)
-│   │   ├── pwa/                      # PWA state & installation prompts
-│   │   ├── utils/                    # Utilities (clipboard / time / file icons, etc.)
-│   │   ├── styles/                   # Global styles & Tailwind config entry
-│   │   └── assets/                   # Static assets
-│   ├── eslint.config.cjs             # Frontend ESLint config (including import boundaries)
-│   ├── vite.config.js                # Vite build configuration
-│   └── package.json
-├── backend/                          # Backend (Cloudflare Workers / Docker runtime)
-│   ├── src/
-│   │   ├── routes/                   # HTTP routing layer (fs / files / pastes / admin / system, etc.)
-│   │   │   ├── fs/                   # Mount FS APIs (list / read / write / search / share)
-│   │   │   ├── files/                # File sharing APIs (public / protected)
-│   │   │   ├── pastes/               # Text sharing APIs (public / protected)
-│   │   │   ├── adminRoutes.js        # Generic admin routes
-│   │   │   ├── apiKeyRoutes.js       # API key management routes
-│   │   │   ├── mountRoutes.js        # Mount configuration routes
-│   │   │   ├── systemRoutes.js       # System settings & dashboard stats
-│   │   │   └── fsRoutes.js           # Unified FS entry aggregation
-│   │   ├── services/                 # Domain services (pastes / files / system / apiKey, etc.)
-│   │   ├── security/                 # Auth + authorization (AuthService / securityContext / authorize / policies)
-│   │   ├── webdav/                   # WebDAV implementation & path handling
-│   │   ├── storage/                  # Storage abstraction (S3 drivers, mount manager, file system ops)
-│   │   ├── repositories/             # Data access layer (D1 + SQLite repositories)
-│   │   ├── cache/                    # Cache & invalidation (mainly FS)
-│   │   ├── constants/                # Constants (ApiStatus / Permission / DbTables / UserType, etc.)
-│   │   ├── http/                     # Unified error types & response helpers
-│   │   └── utils/                    # Utilities (common / crypto / environment, etc.)
-│   ├── schema.sql                    # D1 / SQLite schema bootstrap
-│   ├── wrangler.toml                 # Cloudflare Workers / D1 configuration
-│   └── package.json
-├── docs/                             # Architecture & design docs
-│   ├── frontend-architecture-implementation.md    # Frontend layering & modules/* design
-│   ├── frontend-architecture-optimization-plan.md # Frontend optimization plan (Phase 2/3)
-│   ├── auth-permissions-design.md                # Auth & permissions system design
-│   └── backend-error-handling-refactor.md        # Backend error handling refactor design
-├── docker/                           # Docker & Compose deployment configs
-├── images/                           # Screenshots used in README
-├── Api-doc.md                        # API overview
-├── Api-s3_direct.md                  # S3 direct upload API docs
-└── README.md                         # Main project README
-```
+Browse the [frontend modules](frontend/src/modules), [backend routes](backend/src/routes), and [SQLite migration tests](backend/test/sqlite-migrations.test.js).
 
 ### Custom Docker Build
 
