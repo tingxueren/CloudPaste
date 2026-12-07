@@ -227,8 +227,11 @@ export class SystemRepository extends BaseRepository {
    * @returns {Promise<Object>} 按分组组织的设置项
    */
   async getAllSettingsByGroups(includeSystemGroup = false) {
-    const whereClause = includeSystemGroup ? {} : { group_id: { "!=": SETTING_GROUPS.SYSTEM } };
-    const allSettings = await this.findMany(DbTables.SYSTEM_SETTINGS, whereClause, { orderBy: "group_id ASC, sort_order ASC, key ASC" });
+    const whereClause = includeSystemGroup ? "" : "WHERE group_id <> ? OR group_id IS NULL";
+    const { results: allSettings } = await this.query(
+      `SELECT * FROM ${DbTables.SYSTEM_SETTINGS} ${whereClause} ORDER BY group_id ASC, sort_order ASC, key ASC`,
+      includeSystemGroup ? [] : [SETTING_GROUPS.SYSTEM],
+    );
 
     // 按分组组织数据
     const groupedSettings = {};
