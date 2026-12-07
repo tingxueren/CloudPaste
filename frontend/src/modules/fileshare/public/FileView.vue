@@ -49,12 +49,12 @@
       <div v-else class="file-content flex flex-col flex-1">
         <!-- 文件信息 -->
         <div ref="previewPanel" class="flex flex-1 flex-col">
-          <PrivateFilePreview v-if="!fileInfo.is_public" :file="fileInfo" />
+          <PrivateFilePreview v-if="!fileInfo.is_public" ref="privatePreview" :file="fileInfo" />
           <FileViewInfo v-else :fileInfo="fileInfo" :darkMode="darkMode" />
         </div>
 
         <!-- 文件操作按钮 -->
-        <FileViewActions :fileInfo="fileInfo" :darkMode="darkMode" @preview="previewPanel?.scrollIntoView({ block: 'start' })" @edit="openEditModal" @delete="handleFileDeleted" @refresh-file-info="refreshFileInfo" />
+        <FileViewActions :fileInfo="fileInfo" :darkMode="darkMode" @preview="showPreview" @edit="openEditModal" @delete="handleFileDeleted" @refresh-file-info="refreshFileInfo" />
       </div>
 
       <!-- 编辑模态框 (仅管理员可见) -->
@@ -104,6 +104,11 @@ const props = defineProps({
 
 const router = useRouter();
 const previewPanel = ref(null);
+const privatePreview = ref(null);
+function showPreview() {
+  privatePreview.value?.retry();
+  previewPanel.value?.scrollIntoView({ block: "start" });
+}
 const route = useRoute();
 
 // 状态变量

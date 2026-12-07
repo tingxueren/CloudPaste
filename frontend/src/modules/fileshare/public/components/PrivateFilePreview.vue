@@ -1,7 +1,10 @@
 <template>
   <section class="mb-6">
     <h1 class="text-xl font-bold">{{ file.filename }}</h1>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <div v-if="error" role="alert">
+      <p>{{ error }}</p>
+      <button type="button" class="text-primary-600 dark:text-primary-400" @click="retry">{{ $t("common.retry") }}</button>
+    </div>
     <img v-else-if="url && kind === 'image'" :src="url" :alt="file.filename" class="max-w-full" />
     <video v-else-if="url && kind === 'video'" :src="url" controls class="max-w-full" />
     <audio v-else-if="url && kind === 'audio'" :src="url" controls />
@@ -18,6 +21,11 @@ const props = defineProps({ file: { type: Object, required: true } });
 const url = ref("");
 const text = ref("");
 const error = ref("");
+const attempt = ref(0);
+function retry() {
+  if (error.value) attempt.value++;
+}
+defineExpose({ retry });
 const kind = computed(() => {
   const mime = props.file.mimetype || "";
   if (mime === "application/pdf") return "pdf";
@@ -25,7 +33,7 @@ const kind = computed(() => {
   return ["image", "audio", "video", "text"].includes(family) ? family : null;
 });
 
-watch(() => props.file, async (file, previous, cleanup) => {
+watch([() => props.file, attempt], async ([file], previous, cleanup) => {
   const controller = new AbortController();
   let objectUrl;
   cleanup(() => {
