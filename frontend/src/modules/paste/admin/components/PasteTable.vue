@@ -124,6 +124,7 @@
 <script setup>
 import { computed, h } from "vue";
 import AdminTable from "@/components/common/AdminTable.vue";
+import VisibilitySwitch from "@/components/common/VisibilitySwitch.vue";
 import { IconCopy, IconDelete, IconEye, IconEyeOff, IconGlobeAlt, IconLink, IconQrCode, IconRename } from "@/components/icons";
 
 // 导入统一的时间处理工具
@@ -539,34 +540,12 @@ const pasteColumns = computed(() => [
     render: (paste) => {
       if (!paste) return h("span", "无数据");
 
-      return h("div", { class: "flex items-center justify-center space-x-2" }, [
-        // 滑块按钮
-        h("button", {
-          type: "button",
-          onClick: (e) => {
-            e.stopPropagation();
-            emit("toggle-visibility", paste);
-          },
-          class: [
-            "relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 cursor-pointer",
-            paste.is_public
-              ? "bg-primary-600"
-              : (props.darkMode ? "bg-gray-700" : "bg-gray-200")
-          ]
-        }, [
-          // 滑块圆点
-          h("span", {
-            class: [
-              "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
-              paste.is_public ? "translate-x-6" : "translate-x-1"
-            ]
-          })
-        ]),
-        // 状态文字
-        h("span", {
-          class: ["text-xs", props.darkMode ? "text-gray-300" : "text-gray-700"]
-        }, paste.is_public ? "公开" : "私密")
-      ]);
+      return h(VisibilitySwitch, {
+        isPublic: Boolean(paste.is_public),
+        darkMode: props.darkMode,
+        label: `${paste.title || paste.slug} 的可见性`,
+        onToggle: () => emit("toggle-visibility", paste),
+      });
     },
   },
   {

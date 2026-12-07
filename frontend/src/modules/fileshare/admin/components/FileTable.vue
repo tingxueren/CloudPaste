@@ -82,7 +82,10 @@
 
         <!-- 文件详细信息 -->
         <div class="p-4 grid grid-cols-2 gap-4 text-sm bg-gray-50 dark:bg-gray-700/50">
-          <button class="text-left" role="switch" :aria-checked="Boolean(file.is_public)" @click="emit('visibility', file)">可见性 · {{ file.is_public ? "公开" : "私密" }}</button>
+          <div>
+            <div class="text-xs font-medium text-gray-500 mb-1">可见性</div>
+            <VisibilitySwitch :is-public="Boolean(file.is_public)" :dark-mode="darkMode" :label="`${file.filename} 的可见性`" @toggle="emit('visibility', file)" />
+          </div>
           <!-- 文件大小 -->
           <div>
             <div class="text-xs font-medium uppercase" :class="darkMode ? 'text-gray-500' : 'text-gray-500'">大小</div>
@@ -174,6 +177,7 @@
 <script setup>
 import { computed, h } from "vue";
 import AdminTable from "@/components/common/AdminTable.vue";
+import VisibilitySwitch from "@/components/common/VisibilitySwitch.vue";
 import { getDisplayName } from "@/utils/fileTypes.js";
 import { IconCopy, IconDelete, IconEye, IconLink, IconLockClosed, IconQrCode, IconRename } from "@/components/icons";
 
@@ -472,7 +476,12 @@ const fileColumns = computed(() => [
     key: "is_public",
     type: "display",
     header: "可见性",
-    render: (file) => h("button", { type: "button", role: "switch", "aria-checked": Boolean(file.is_public), onClick: () => emit("visibility", file) }, file.is_public ? "公开" : "私密"),
+    render: (file) => h(VisibilitySwitch, {
+      isPublic: Boolean(file.is_public),
+      darkMode: props.darkMode,
+      label: `${file.filename} 的可见性`,
+      onToggle: () => emit("visibility", file),
+    }),
   },
 
   // 创建时间列
