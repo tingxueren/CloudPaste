@@ -3,7 +3,7 @@
     <!-- 预览按钮 -->
     <button
       v-if="hasPreviewUrl"
-      @click="previewFile"
+      @click="emit('preview')"
       class="action-button flex items-center justify-center px-4 py-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 bg-indigo-600 hover:bg-indigo-700 text-white focus:ring-indigo-500 focus:ring-offset-white dark:focus:ring-offset-gray-800"
     >
       <IconEye size="md" class="mr-2" />
@@ -91,9 +91,7 @@ import { useI18n } from "vue-i18n";
 import { copyToClipboard } from "@/utils/clipboard";
 import ShareModal from "./ShareModal.vue";
 import { useAuthStore } from "@/stores/authStore.js";
-import { FileType } from "@/utils/fileTypes.js";
 import { useDeleteSettingsStore } from "@/stores/deleteSettingsStore.js";
-import { getFileErrorKey } from "@/api/services/fileGateway.js";
 import { useFileshareService } from "@/modules/fileshare/fileshareService.js";
 import { useGlobalMessage } from "@/composables/core/useGlobalMessage.js";
 import { IconCheck, IconDelete, IconDownload, IconEye, IconRename, IconShare } from "@/components/icons";
@@ -113,7 +111,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["edit", "delete", "refresh-file-info"]);
+const emit = defineEmits(["edit", "delete", "refresh-file-info", "preview"]);
 
 const fileshareService = useFileshareService();
 const { showSuccess, showError } = useGlobalMessage();
@@ -144,46 +142,6 @@ const isCreator = computed(() => authStore.isFileCreator(props.fileInfo));
 const hasPreviewUrl = computed(() => !!fileshareService.getPermanentPreviewUrl(props.fileInfo));
 const hasDownloadUrl = computed(() => !!fileshareService.getPermanentDownloadUrl(props.fileInfo));
 
-/**
- * 预览文件
- * 在新窗口中打开预览链接，为Office文件使用在线预览服务
- */
-const previewFile = async () => {
-  if (!props.fileInfo) return;
-
-  try {
-    if (!props.fileInfo.is_public) return await openPrivateFile(props.fileInfo, true);
-    if (props.fileInfo.type === FileType.OFFICE) {
-      const officePreviewUrl = await fileshareService.getOfficePreviewUrl(props.fileInfo, {
-        provider: "microsoft",
-      });
-
-      if (!officePreviewUrl) {
-        throw new Error(t("fileView.errors.serverError"));
-      }
-
-      window.open(officePreviewUrl, "_blank");
-      return;
-    }
-
-    const previewUrl = fileshareService.getPermanentPreviewUrl(props.fileInfo);
-    if (!previewUrl) {
-      throw new Error(t("fileView.errors.serverError"));
-    }
-
-    window.open(previewUrl, "_blank");
-  } catch (error) {
-    log.error("预览文件失败:", error);
-
-    let message = error.message || t("fileView.errors.unknown");
-    if (error.status) {
-      const errorKey = getFileErrorKey(error.status);
-      message = t(errorKey);
-    }
-
-    showError(`${t("fileView.actions.previewFailed")}: ${message}`);
-  }
-};
 
 /**
  * 下载文件
@@ -211,10 +169,6 @@ const downloadFile = async () => {
     }, 100);
   } catch (error) {
     log.error("下载文件失败:", error);
-    const fallbackUrl = fileshareService.getPermanentDownloadUrl(props.fileInfo);
-    if (props.fileInfo.is_public && fallbackUrl) {
-      window.open(fallbackUrl, "_blank");
-    }
     showError(`${t("fileView.actions.downloadFailed")}: ${error.message || t("fileView.errors.unknown")}`);
   }
 };

@@ -24,13 +24,13 @@
                 @click="handleMobileSelect(paste.id)"
                 class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded cursor-pointer mr-2"
               />
-              <span
+              <RouterLink
                 class="cursor-pointer font-medium text-base hover:underline"
-                @click="emit('view', paste.slug)"
+                :to="{ name: 'PasteView', params: { slug: paste.slug } }"
                 :class="isExpired(paste) ? 'text-red-600 dark:text-red-400' : 'text-primary-600 dark:text-primary-400'"
               >
                 {{ paste.title || paste.remark || paste.slug }}
-              </span>
+              </RouterLink>
               <button @click="emit('copy-link', paste.slug)" class="ml-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 relative" title="复制链接">
                 <IconCopy class="h-4 w-4" />
                 <!-- 复制成功提示 -->
@@ -124,6 +124,7 @@
 <script setup>
 import { computed, h } from "vue";
 import AdminTable from "@/components/common/AdminTable.vue";
+import { RouterLink } from "vue-router";
 import VisibilitySwitch from "@/components/common/VisibilitySwitch.vue";
 import { IconCopy, IconDelete, IconEye, IconEyeOff, IconGlobeAlt, IconLink, IconQrCode, IconRename } from "@/components/icons";
 
@@ -284,13 +285,13 @@ const pasteColumns = computed(() => [
         // 标题和加密徽章容器
         h("div", { class: "flex items-center" }, [
           h(
-            "span",
+            RouterLink,
             {
               class: ["cursor-pointer hover:underline truncate max-w-[120px]", isExpired(paste) ? "text-red-600 dark:text-red-400" : "text-primary-600 dark:text-primary-400"],
               title: displayTitle,
-              onClick: () => emit("view", paste.slug),
+              to: { name: "PasteView", params: { slug: paste.slug } },
             },
-            displayTitle
+            () => displayTitle
           ),
           // 加密徽章（仅在有密码时显示）
           paste.has_password ? renderPasswordBadge() : null,

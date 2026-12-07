@@ -136,7 +136,7 @@
       :file="previewFile"
       :dark-mode="darkMode"
       @close="showPreview = false"
-      @preview-file="previewFileInNewWindow"
+      @preview-file="viewFile"
       @download-file="downloadFileDirectly"
     />
 
@@ -236,7 +236,7 @@ const {
   copyFileLink,
   copyPermanentLink,
   showError,
-  previewFileInNewWindow,
+  viewFile,
   downloadFileDirectly,
   toggleSelectItem,
   toggleSelectAll,

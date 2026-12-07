@@ -383,6 +383,7 @@ export default defineConfig(({ command, mode }) => {
           orientation: "portrait-primary",
           scope: "/",
           start_url: "/",
+          launch_handler: { client_mode: "navigate-existing" },
           lang: "zh-CN",
           categories: ["productivity", "utilities"],
           icons: [

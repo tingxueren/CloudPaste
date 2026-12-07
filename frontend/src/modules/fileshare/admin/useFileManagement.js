@@ -1,4 +1,5 @@
 import { openPrivateFile } from "../privateFile.js";
+import { useRouter } from "vue-router";
 import { ref, reactive, computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { copyToClipboard } from "@/utils/clipboard.js";
@@ -19,6 +20,7 @@ const log = createLogger("FileManagement");
  * @param {Function} options.confirmFn - 确认对话框函数（必需）
  */
 export function useFileManagement(userType = "admin", { confirmFn } = {}) {
+  const router = useRouter();
   if (!confirmFn) {
     throw new Error("useFileManagement 必须传入 confirmFn（请在 View 里用 useConfirmDialog + createConfirmFn 创建）");
   }
@@ -296,32 +298,15 @@ export function useFileManagement(userType = "admin", { confirmFn } = {}) {
 /**
    * 预览文件
    */
-  const previewFileInNewWindow = async (file) => {
+  const viewFile = async (file) => {
     if (!file.slug) {
       base.showError("无法预览：文件没有设置短链接");
       return;
     }
 
     try {
-      const detail = await ensureLinks(file);
-      if (!detail.is_public) return await openPrivateFile(detail, true);
-      // 检查是否为Office文件
-      const { FileType } = await import("@/utils/fileTypes.js");
-      if (detail.type === FileType.OFFICE) {
-        // 获取Office预览URL
-        const officePreviewUrl = await getOfficePreviewUrl(detail);
-        if (officePreviewUrl) {
-          window.open(officePreviewUrl, "_blank");
-        }
-        return;
-      }
-
-      // 非Office文件使用普通预览方式
-      const previewUrl = getPermanentViewUrl(detail);
-      if (!previewUrl) {
-        throw new Error("无法获取文件的预览链接");
-      }
-      window.open(previewUrl, "_blank");
+      showPreview.value = false;
+      await router.push({ name: "FileView", params: { slug: file.slug } });
     } catch (err) {
       log.error("预览文件失败:", err);
       base.showError("预览文件失败，请稍后重试");
@@ -353,7 +338,6 @@ export function useFileManagement(userType = "admin", { confirmFn } = {}) {
       }
       link.href = downloadUrl;
       link.download = fileName; // 设置下载文件名
-      link.setAttribute("target", "_blank"); // 在新窗口打开
       document.body.appendChild(link);
 
       // 模拟点击下载
@@ -365,17 +349,7 @@ export function useFileManagement(userType = "admin", { confirmFn } = {}) {
       }, 100);
     } catch (err) {
       log.error("下载文件失败:", err);
-      // 如果直接下载失败，尝试在新窗口打开下载链接
-      if (file.slug) {
-        try {
-          const detail = await ensureLinks(file);
-          window.open(getPermanentDownloadUrl(detail), "_blank");
-        } catch {
-          window.open(getPermanentDownloadUrl(file), "_blank");
-        }
-      } else {
-        window.open(file.publicUrl || "", "_blank");
-      }
+      base.showError(err.message || "下载失败，请重试");
     }
   };
 
@@ -555,7 +529,7 @@ export function useFileManagement(userType = "admin", { confirmFn } = {}) {
     copyFileLink,
     copyPermanentLink,
     getOfficePreviewUrl,
-    previewFileInNewWindow,
+    viewFile,
     downloadFileDirectly,
     getPermanentDownloadUrl,
     getPermanentViewUrl,

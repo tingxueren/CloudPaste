@@ -165,13 +165,13 @@ const isExpired = (paste) => {
             @change="$emit('toggle-select-item', paste.id)"
             class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded cursor-pointer mr-2"
           />
-          <span
+          <RouterLink
             class="cursor-pointer font-medium text-base hover:underline"
-            @click="$emit('view', paste.slug)"
+            :to="{ name: 'PasteView', params: { slug: paste.slug } }"
             :class="isExpired(paste) ? 'text-red-600 dark:text-red-400' : 'text-primary-600 dark:text-primary-400'"
           >
             {{ paste.title || paste.remark || paste.slug }}
-          </span>
+          </RouterLink>
           <button @click="$emit('copy-link', paste.slug)" class="ml-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 relative" title="复制链接">
             <IconCopy class="h-4 w-4" />
             <!-- 添加复制成功提示 -->

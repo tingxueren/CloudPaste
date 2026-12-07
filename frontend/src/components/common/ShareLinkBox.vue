@@ -4,8 +4,7 @@
       <span class="text-sm mr-2" :class="darkMode ? 'text-gray-400' : 'text-gray-500'">{{ label }}</span>
       <a
         :href="shareLink"
-        target="_blank"
-        rel="noopener"
+        @click="openShare"
         class="link-text text-sm flex-grow"
         :class="darkMode ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-500'"
       >
@@ -50,6 +49,7 @@
 
 <script setup>
 import { ref, onUnmounted, watch, computed } from "vue";
+import { useRouter } from "vue-router";
 import { useIntervalFn } from "@vueuse/core";
 import { copyToClipboard } from "@/utils/clipboard";
 import { IconCopy, IconLink, IconQrCode } from "@/components/icons";
@@ -73,6 +73,15 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["show-qr-code", "status-message", "countdown-end"]);
+const router = useRouter();
+const openShare = (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const url = new URL(event.currentTarget.href);
+  if (url.origin === window.location.origin && /^\/(file|paste)\//.test(url.pathname)) {
+    event.preventDefault();
+    router.push(url.pathname + url.search + url.hash);
+  }
+};
 
 const countdown = ref(props.countdownSeconds);
 const { pause: stopCountdown, resume: resumeCountdown } = useIntervalFn(

@@ -335,6 +335,7 @@ import { getRemainingViews as getRemainingViewsUtil, formatFileSize } from "@/ut
 import { getFileIcon } from "@/utils/fileTypeIcons.js";
 import { generateQRCode as createQRCodeImage } from "@/utils/qrcodeUtils.js";
 import { useFileshareService } from "@/modules/fileshare/fileshareService.js";
+import { useRouter } from "vue-router";
 import { IconCheckbox, IconClose, IconCopy, IconDelete, IconDownload, IconError, IconExternalLink, IconFolderPlus, IconLink, IconQrCode, IconRefresh } from "@/components/icons";
 import { createLogger } from "@/utils/logger.js";
 
@@ -363,6 +364,7 @@ const { t } = useI18n();
 const log = createLogger("UploadFileList");
 const deleteSettingsStore = useDeleteSettingsStore();
 const fileshareService = useFileshareService();
+const router = useRouter();
 
 // 剩余访问次数 - 数值模型
 const getRemainingViewsRaw = (file) => {
@@ -493,8 +495,7 @@ const copyFileUrl = async (file) => {
 };
 
 const openFileUrl = (file) => {
-  const fileUrl = fileshareService.buildShareUrl(file, window.location.origin);
-  window.open(fileUrl, "_blank");
+  if (file.slug) return router.push({ name: "FileView", params: { slug: file.slug } });
 };
 
 const copyPermanentLink = async (file) => {

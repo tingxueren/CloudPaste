@@ -3,6 +3,7 @@
   "short_name": "CloudPaste",
   "description": "安全分享您的内容，支持 Markdown 编辑和文件上传",
   "start_url": "/",
+  "launch_handler": { "client_mode": "navigate-existing" },
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#ffffff",

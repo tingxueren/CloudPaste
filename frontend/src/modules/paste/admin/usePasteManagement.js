@@ -1,5 +1,6 @@
 import { ref, reactive, computed } from "vue";
 import { useI18n } from "vue-i18n";
+import { useRouter } from "vue-router";
 import { usePasteService } from "@/modules/paste";
 import { copyToClipboard } from "@/utils/clipboard";
 import { useAuthStore } from "@/stores/authStore.js";
@@ -17,6 +18,7 @@ import { createLogger } from "@/utils/logger.js";
  * @param {Function} options.confirmFn - 确认对话框函数（必需），接收 {title, message, confirmType}，返回 Promise<boolean>
  */
 export function usePasteManagement(options = {}) {
+  const router = useRouter();
   const { confirmFn } = options;
   if (!confirmFn) {
     throw new Error("usePasteManagement 必须传入 confirmFn（请在 View 里用 useConfirmDialog + createConfirmFn 创建）");
@@ -388,9 +390,8 @@ export function usePasteManagement(options = {}) {
    * @param {string} slug
    */
   const goToViewPage = (slug) => {
-    const baseUrl = window.location.origin;
-    const viewUrl = `${baseUrl}/paste/${slug}`;
-    window.open(viewUrl, "_blank");
+    closePreview();
+    return router.push({ name: "PasteView", params: { slug } });
   };
 
   /**

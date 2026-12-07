@@ -1,6 +1,6 @@
 <script setup>
-import { ref, onMounted, computed } from "vue";
-import { useRoute } from "vue-router";
+import { ref, shallowRef, onMounted, onUnmounted, computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useEventListener } from "@vueuse/core";
 import EnvSwitcher from "./components/EnvSwitcher.vue";
 import LanguageSwitcher from "./components/LanguageSwitcher.vue";
@@ -18,6 +18,19 @@ import { cloudPasteLightTheme, cloudPasteDarkTheme } from "@/styles/notivueTheme
 import { createLogger } from "@/utils/logger.js";
 
 const route = useRoute();
+const router = useRouter();
+const listRoute = shallowRef(null);
+const listNames = new Set(["Home", "Upload", "AdminFileManagement", "AdminTextManagement"]);
+const isShareDetail = (name) => name === "PasteView" || name === "FileView";
+onUnmounted(router.afterEach((to, from, failure) => {
+  if (failure) return;
+  listRoute.value = isShareDetail(to.name) && listNames.has(from.name) ? from : null;
+}));
+
+const returnFromDetail = () => {
+  if (listRoute.value && window.history.state?.back === listRoute.value.fullPath) router.back();
+  else router.replace(listRoute.value?.fullPath || "/");
+};
 const log = createLogger("App");
 
 // 使用认证Store和站点配置Store
@@ -409,7 +422,15 @@ const isDev = import.meta.env.DEV;
     </header>
 
     <main class="flex-1 flex flex-col" :class="activePage !== 'admin' ? 'pb-8' : ''">
-      <router-view :dark-mode="isDarkMode" class="transition-opacity duration-300 flex-1 flex flex-col" :class="{ 'opacity-0': transitioning }" />
+      <div v-if="isShareDetail(route.name)" class="mx-auto w-full max-w-6xl px-3 pt-4 sm:px-6">
+        <button type="button" class="text-sm font-medium text-primary-600 dark:text-primary-400" @click="returnFromDetail">
+          ← {{ listRoute ? $t('common.back') : $t('nav.home') }}
+        </button>
+      </div>
+      <div v-show="!listRoute" class="flex flex-1 flex-col">
+        <router-view :route="listRoute || undefined" :dark-mode="isDarkMode" class="transition-opacity duration-300 flex-1 flex flex-col" :class="{ 'opacity-0': transitioning }" />
+      </div>
+      <router-view v-if="listRoute" :dark-mode="isDarkMode" class="flex-1 flex flex-col" />
     </main>
 
     <footer v-if="shouldShowFooter" :class="['border-t transition-colors mt-auto', isDarkMode ? 'bg-custom-surface-dark border-gray-700' : 'bg-custom-surface border-gray-200']">

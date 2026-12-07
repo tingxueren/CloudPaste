@@ -32,12 +32,13 @@
                   <span v-html="getFileIconClassLocal(file)"></span>
                 </div>
                 <!-- 文件名 -->
-                <div
+                <RouterLink v-if="file.slug" :to="{ name: 'FileView', params: { slug: file.slug } }"
                   class="font-medium cursor-pointer hover:underline"
                   :class="darkMode ? 'text-primary-400' : 'text-primary-600'"
                   :title="file.filename"
-                  @click.stop="openFileLink(file)"
-                >{{ truncateFilename(file.filename) }}</div>
+                  @click.stop
+                >{{ truncateFilename(file.filename) }}</RouterLink>
+                <span v-else>{{ truncateFilename(file.filename) }}</span>
                 <!-- 分享相关操作（与文本分享页一致：放在文件名旁） -->
                 <div class="ml-2 flex items-center space-x-1">
                   <button
@@ -185,7 +186,7 @@ import { IconCopy, IconDelete, IconEye, IconLink, IconLockClosed, IconQrCode, Ic
 import { getRemainingViews as getRemainingViewsUtil, formatFileSize } from "@/utils/fileUtils.js";
 import { getFileIcon } from "@/utils/fileTypeIcons.js";
 import { formatDateTime, formatRelativeTime, parseUTCDate } from "@/utils/timeUtils.js";
-import { useFileshareService } from "@/modules/fileshare/fileshareService.js";
+import { RouterLink } from "vue-router";
 import { useStorageConfigsStore } from "@/stores/storageConfigsStore.js";
 
 const props = defineProps({
@@ -255,19 +256,17 @@ const fileColumns = computed(() => [
             innerHTML: getFileIconClassLocal(file),
           }),
           h(
-            "span",
+            file.slug ? RouterLink : "span",
             {
               class: [
                 "font-medium truncate max-w-64 cursor-pointer hover:underline",
                 props.darkMode ? "text-primary-400" : "text-primary-600",
               ],
               title: file.filename,
-              onClick: (e) => {
-                e?.stopPropagation?.();
-                openFileLink(file);
-              },
+              ...(file.slug && { to: { name: "FileView", params: { slug: file.slug } } }),
+              onClick: (event) => event.stopPropagation(),
             },
-            truncateFilename(file.filename)
+            file.slug ? () => truncateFilename(file.filename) : truncateFilename(file.filename)
           ),
           h("div", { class: "ml-2 flex items-center space-x-1" }, [
             // 复制分享链接（与文本分享页一致：放在文件名旁边）
@@ -854,16 +853,4 @@ const truncateFilename = (filename) => {
   return filename.substring(0, 20) + "...";
 };
 
-const fileshareService = useFileshareService();
-
-const openFileLink = (file) => {
-  if (!file || !file.slug) {
-    // 交由上层通过全局消息系统或局部提示处理
-    emit("error", "该文件没有有效的分享链接");
-    return;
-  }
-
-  const fileUrl = fileshareService.buildShareUrl(file, window.location.origin);
-  window.open(fileUrl, "_blank");
-};
 </script>
