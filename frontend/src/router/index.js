@@ -4,6 +4,7 @@
 
 import { createRouter, createWebHistory } from "vue-router";
 import OfflineFallback from "../components/OfflineFallback.vue";
+import HomeView from "../modules/paste/editor/MarkdownEditorView.vue";
 import { showPageUnavailableToast } from "../pwa/offlineToast.js";
 import { useAuthStore } from "@/stores/authStore.js";
 import { useSiteConfigStore } from "@/stores/siteConfigStore.js";
@@ -42,7 +43,6 @@ const createOfflineAwareImport = (importFn, componentName = "页面") => {
     });
 };
 
-const HomeView = createOfflineAwareImport(() => import("../modules/paste/editor/MarkdownEditorView.vue"), "首页");
 const UploadView = createOfflineAwareImport(() => import("../modules/upload/public/UploadView.vue"), "文件上传页面");
 const PasteView = createOfflineAwareImport(() => import("../modules/paste/public/PasteView.vue"), "文本分享页面");
 const FileView = createOfflineAwareImport(() => import("../modules/fileshare/public/FileView.vue"), "文件预览页面");

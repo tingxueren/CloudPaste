@@ -3,7 +3,7 @@
  * 统一处理文件大小与剩余访问次数的格式化
  */
 
-import { formatFileSize as formatFileSizeUtil } from "./fileTypes.js";
+import { formatFileSize as formatFileSizeUtil } from "./formatFileSize.js";
 
 /**
  * 格式化文件大小

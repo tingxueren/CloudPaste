@@ -401,15 +401,7 @@ export function getFileName(fullPath) {
  * @param {number} bytes - 字节数
  * @returns {string} 格式化后的大小
  */
-export function formatFileSize(bytes) {
-  if (!bytes || bytes === 0) return "0 B";
-
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB", "TB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
-}
+export { formatFileSize } from "./formatFileSize.js";
 
 /**
  * 获取文件显示名称（去除扩展名）
