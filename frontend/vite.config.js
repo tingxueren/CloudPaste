@@ -489,6 +489,7 @@ export default defineConfig(({ command, mode }) => {
             // 将大型库分离到单独的 chunk
             "vendor-vue": ["vue", "vue-router", "vue-i18n"],
             "vendor-charts": ["chart.js", "vue-chartjs"],
+            "mobile-startup": ["./src/main.js"],
           },
         },
       },

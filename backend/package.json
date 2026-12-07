@@ -26,30 +26,36 @@
   "dependencies": {
     "@aws-crypto/sha256-browser": "^5.2.0",
     "@aws-crypto/sha256-js": "^5.2.0",
-    "@aws-sdk/client-s3": "3.726.1",
-    "@aws-sdk/lib-storage": "3.726.1",
-    "@aws-sdk/s3-request-presigner": "3.726.1",
-    "@hono/node-server": "^1.19.6",
+    "@aws-sdk/client-s3": "3.1185.0",
+    "@aws-sdk/lib-storage": "3.1185.0",
+    "@aws-sdk/s3-request-presigner": "3.1185.0",
+    "@hono/node-server": "^2.1.11",
+    "@smithy/core": "^3.42.0",
     "@huggingface/hub": "^2.7.1",
     "better-sqlite3": "^12.5.0",
     "cron-parser": "^5.4.0",
-    "fast-xml-parser": "^5.2.5",
+    "fast-xml-parser": "^5.12.1",
     "file-type": "^21.0.0",
-    "hono": "^4.10.6",
+    "hono": "^4.13.23",
     "mime-types": "^3.0.1",
     "node-schedule": "^2.1.1",
     "tsx": "^4.21.0",
-    "webdav": "^5.8.0"
+    "webdav": "^5.12.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20251128.0",
+    "@cloudflare/workers-types": "^5.20261201.1",
     "@types/better-sqlite3": "^7.6.13",
     "cross-env": "^7.0.3",
     "typescript": "^5.9.3",
-    "wrangler": "^4.50.0"
+    "wrangler": "^4.171.0"
+  },
+  "overrides": {
+    "webdav": { "minimatch": "11.0.10" },
+    "sqlite3": { "tar": "8.1.4" },
+    "node-gyp": { "tar": "8.1.4" }
   },
   "optionalDependencies": {
     "sqlite": "^5.1.1",
-    "sqlite3": "^5.1.6"
+    "sqlite3": "^6.0.1"
   }
 }
