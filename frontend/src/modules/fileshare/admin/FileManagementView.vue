@@ -155,6 +155,7 @@
 <script setup>
 import { onMounted } from "vue";
 import { useI18n } from "vue-i18n";
+import { warmView } from "@/utils/warmView.js";
 import { useFileManagement } from "@/modules/fileshare/admin/useFileManagement.js";
 import { useThemeMode } from "@/composables/core/useThemeMode.js";
 import { useConfirmDialog, createConfirmFn } from "@/composables/core/useConfirmDialog.js";
@@ -246,5 +247,9 @@ const {
 const deleteSettingsStore = useDeleteSettingsStore();
 
 // 组件挂载时加载文件列表
-onMounted(loadFiles);
+onMounted(async () => {
+  await loadFiles();
+  // Only fetch view code. Fetching a share itself may consume a view.
+  if (files.value.length) warmView("FileView");
+});
 </script>

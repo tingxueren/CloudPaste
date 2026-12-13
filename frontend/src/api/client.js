@@ -3,6 +3,7 @@
  * 提供统一的请求方法和错误处理
  */
 
+import { takeStartupRequest } from "./startup.js";
 import { getFullApiUrl } from "./config";
 import { ApiStatus } from "./ApiStatus"; // 导入API状态码常量
 import { logoutViaBridge, buildAuthHeaders } from "@/modules/security/index.js";
@@ -219,10 +220,9 @@ export async function fetchApi(endpoint, options = {}) {
       }
     }
 
-    const response = await fetch(url, {
-      ...requestOptions,
-      signal,
-    });
+    // Explicit cancellation and custom deadlines always use the caller's own fetch.
+    const early = takeStartupRequest(url, requestOptions);
+    const response = (early && (await early)) || (await fetch(url, { ...requestOptions, signal }));
     const endTime = Date.now();
     const timeTaken = endTime - startTime;
 

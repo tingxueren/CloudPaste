@@ -16,6 +16,12 @@ export default defineConfig(({ command, mode }) => {
   const isDev = command === "serve";
   const enablePwa = command === "build";
   const startupAssets = new Set();
+  function collectAssets(bundle, chunk, assets) {
+    if (!chunk || chunk.type !== "chunk" || assets.has(chunk.fileName)) return;
+    assets.add(chunk.fileName);
+    for (const stylesheet of chunk.viteMetadata?.importedCss ?? []) assets.add(stylesheet);
+    for (const dependency of chunk.imports) collectAssets(bundle, bundle[dependency], assets);
+  }
 
   // 打印构建信息（仅在显式开启时）
   if (env.VITE_PRINT_BUILD_INFO === "1" || env.VITE_PRINT_BUILD_INFO === "true") {
@@ -56,16 +62,28 @@ export default defineConfig(({ command, mode }) => {
       vue(),
       {
         name: "cloudpaste-startup-assets",
+        transformIndexHtml: {
+          order: "post",
+          handler(html, { bundle }) {
+            if (!bundle) return;
+            const boot = Object.values(bundle).find((item) => item.type === "chunk" && item.name === "startup-requests");
+            if (!boot || boot.imports.length) throw new Error("Startup requests must run independently of the UI");
+            const config = '<script defer src="/config.js"></script>';
+            if (!html.includes(config)) throw new Error("Missing runtime configuration script");
+            const hints = ["UppyShareUploader", "FileView"].map((name) => {
+              const assets = new Set();
+              const view = Object.values(bundle).find((item) => item.type === "chunk" && item.name === name);
+              collectAssets(bundle, view, assets);
+              const paths = [...assets].filter(path => !startupAssets.has(path)).join(" ");
+              return '<meta name="warm-' + name + '" content="' + paths + '">';
+            });
+            return html.replace(config, [config, ...hints, '<script type="module" crossorigin src="/' + boot.fileName + '"></script>'].join("\n    "));
+          },
+        },
         generateBundle(_options, bundle) {
           startupAssets.clear();
-          const visit = (chunk) => {
-            if (!chunk || chunk.type !== "chunk" || startupAssets.has(chunk.fileName)) return;
-            startupAssets.add(chunk.fileName);
-            for (const stylesheet of chunk.viteMetadata?.importedCss ?? []) startupAssets.add(stylesheet);
-            for (const dependency of chunk.imports) visit(bundle[dependency]);
-          };
           for (const chunk of Object.values(bundle)) {
-            if (chunk.isEntry || /\/(MarkdownEditorView|UploadView)\.vue$/.test(chunk.facadeModuleId ?? "")) visit(chunk);
+            if (chunk.isEntry || /\/(MarkdownEditorView|UploadView)\.vue$/.test(chunk.facadeModuleId ?? "")) collectAssets(bundle, chunk, startupAssets);
           }
         },
       },
@@ -492,6 +510,7 @@ export default defineConfig(({ command, mode }) => {
         output: {
           manualChunks: {
             // 将大型库分离到单独的 chunk
+            "startup-requests": ["./src/api/startup.js"],
             "vendor-vue": ["vue", "vue-router", "vue-i18n"],
             "vendor-charts": ["chart.js", "vue-chartjs"],
             "mobile-startup": ["./src/main.js"],

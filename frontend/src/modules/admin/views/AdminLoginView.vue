@@ -1,4 +1,5 @@
 <script setup>
+import "@/i18n/admin.js";
 import { ref, reactive, onMounted } from "vue";
 import { useLocalStorage } from "@vueuse/core";
 import { useRouter } from "vue-router";

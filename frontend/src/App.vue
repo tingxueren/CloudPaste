@@ -1,12 +1,13 @@
 <script setup>
-import { ref, shallowRef, onMounted, onUnmounted, computed, watch } from "vue";
+import { defineAsyncComponent, ref, shallowRef, onMounted, onUnmounted, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useEventListener } from "@vueuse/core";
 import FlightLandscape from "./components/common/FlightLandscape.vue";
 import "./styles/workspace.css";
 import LanguageSwitcher from "./components/LanguageSwitcher.vue";
 import PWAInstallPrompt from "./components/PWAInstallPrompt.vue";
-import GlobalMusicPlayer from "./components/common/GlobalMusicPlayer.vue";
+import { warmView } from "./utils/warmView.js";
+import { useGlobalPlayerStore } from "./stores/globalPlayerStore.js";
 import { useAuthStore } from "./stores/authStore.js";
 import { useSiteConfigStore } from "./stores/siteConfigStore.js";
 import FooterMarkdownRenderer from "./modules/admin/components/FooterMarkdownRenderer.vue";
@@ -35,6 +36,10 @@ const returnFromDetail = () => {
 const log = createLogger("App");
 
 // 使用认证Store和站点配置Store
+const GlobalMusicPlayer = defineAsyncComponent(() => import("./components/common/GlobalMusicPlayer.vue"));
+const player = useGlobalPlayerStore();
+// After first use the player handles its own visibility and playback lifecycle.
+const playerLoaded = computed((previous) => previous || (player.isVisible && player.hasPlaylist));
 const authStore = useAuthStore();
 const siteConfigStore = useSiteConfigStore();
 
@@ -114,9 +119,7 @@ const shouldShowFooter = computed(() => {
 });
 
 const prepareUpload = () => {
-  if (authStore.hasFileSharePermission && !navigator.connection?.saveData) {
-    void import("./modules/upload/public/components/UppyShareUploader.vue").catch(() => {});
-  }
+  if (authStore.hasFileSharePermission) warmView("UppyShareUploader");
 };
 
 const handleGlobalMessageEvent = (event) => {
@@ -134,8 +137,19 @@ const handleGlobalMessageClearEvent = () => {
   clearMessage();
 };
 
-// 组件挂载时初始化
+// Warm the picker only in installed apps, after the initial route and permissions settle.
+function warmInstalledUploader() {
+  if (route.name !== "Home" || !canShowUploadEntry.value || !authStore.isAuthenticated || authStore.isGuest) return;
+  prepareUpload();
+}
+
 onMounted(() => {
+  if (navigator.standalone || window.matchMedia("(display-mode: standalone)").matches) {
+    router.isReady().then(() => {
+      if (window.requestIdleCallback) window.requestIdleCallback(warmInstalledUploader);
+      else setTimeout(warmInstalledUploader, 400);
+    }).catch(() => {});
+  }
   log.debug("应用初始化完成");
 
   useEventListener(window, "global-message", handleGlobalMessageEvent);
@@ -215,7 +229,7 @@ onMounted(() => {
     />
 
     <!-- 全局音乐播放器 -->
-    <GlobalMusicPlayer />
+    <GlobalMusicPlayer v-if="playerLoaded" />
 
     <!-- 全局消息提示（Notivue） -->
     <Notivue v-slot="item">

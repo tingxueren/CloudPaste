@@ -1,4 +1,3 @@
-import admin from "./admin.js";
 import common from "./common.js";
 import fileView from "./fileView.js";
 import markdown from "./markdown.js";
@@ -10,7 +9,6 @@ import pwa from "./pwa.js";
 import gallery from "./gallery.js";
 
 export default {
-  ...admin,
   ...common,
   ...fileView,
   ...markdown,

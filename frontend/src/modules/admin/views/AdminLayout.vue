@@ -34,6 +34,7 @@
 </template>
 
 <script setup>
+import "@/i18n/admin.js";
 import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useEventListener } from "@vueuse/core";
