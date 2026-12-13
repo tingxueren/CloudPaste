@@ -51,6 +51,7 @@ const previewSvgContent = ref("");
 const emit = defineEmits(["rendered"]);
 // 用于保存预览元素的引用
 const previewElement = ref(null);
+let renderVersion = 0;
 const { y: windowScrollY } = useWindowScroll();
 const { y: contentScrollY } = useScroll(previewElement);
 // 跟踪内容是否已经渲染
@@ -158,6 +159,7 @@ watch(
 watch(
   () => props.isPlainTextMode,
   (newMode) => {
+    renderVersion++;
     // 如果从纯文本模式切换到Markdown模式，需要重新渲染
     if (!newMode && props.content) {
       contentRendered.value = false;
@@ -203,8 +205,13 @@ const renderContent = (content) => {
 
 // 内部渲染实现，使用Vditor的API渲染Markdown
 const renderContentInternal = async (content) => {
-  // 清空之前的内容，避免重复渲染
-  if (previewElement.value) {
+  if (props.isPlainTextMode || content !== props.content) return;
+  const element = previewElement.value;
+  if (element) {
+    // Vditor 加载与 after 回调可能晚于换页、换模式或下一次渲染。
+    const version = ++renderVersion;
+    const isCurrent = () =>
+      version === renderVersion && previewElement.value === element && !props.isPlainTextMode && content === props.content;
     // 完全清除之前的内容和样式
     previewElement.value.innerHTML = "";
     // 移除可能残留的主题相关类
@@ -235,14 +242,17 @@ const renderContentInternal = async (content) => {
         }
 
         // 懒加载Vditor
+        if (!isCurrent()) return;
         const VditorConstructor = await loadVditor();
+        if (!isCurrent()) return;
 
       // 安全的预览渲染
       safeSetTimeout(() => {
+        if (!isCurrent()) return;
         try {
           // 使用 Vditor 的预览 API 渲染内容
           // 配置了主题、代码高亮、数学公式等渲染选项
-          VditorConstructor.preview(previewElement.value, content, {
+          VditorConstructor.preview(element, content, {
             mode: "dark-light", // 支持明暗主题
             theme: {
               current: props.darkMode ? "dark" : "light", // 根据darkMode设置主题
@@ -286,6 +296,7 @@ const renderContentInternal = async (content) => {
               inlineDigit: true, // 启用行内数学公式
             },
             after: () => {
+              if (!isCurrent()) return;
               // 渲染完成后的回调
               debugLog(props.enableDebug, props.isDev, "Markdown 内容渲染完成");
 
@@ -309,7 +320,7 @@ const renderContentInternal = async (content) => {
               // 添加任务列表的交互功能
               const setupTaskListInteraction = () => {
                 // 添加非空检查，如果预览元素不存在则直接返回
-                if (!previewElement.value) {
+                if (!isCurrent()) {
                   log.warn("setupTaskListInteraction: 预览元素不存在，跳过任务列表交互设置");
                   return;
                 }
@@ -359,6 +370,7 @@ const renderContentInternal = async (content) => {
                 const { stop } = useMutationObserver(
                   previewElement,
                   (mutations) => {
+                    if (!isCurrent()) return;
                     // 只在有相关变化时才处理
                     const hasRelevantChanges = mutations.some(
                       (mutation) => mutation.type === "childList" && (mutation.addedNodes.length > 0 || mutation.removedNodes.length > 0)
@@ -400,6 +412,7 @@ const renderContentInternal = async (content) => {
             },
           });
         } catch (previewError) {
+          if (!isCurrent()) return;
           log.error("Vditor预览渲染失败:", previewError);
           // 降级到基本文本显示
           if (previewElement.value) {
@@ -412,6 +425,7 @@ const renderContentInternal = async (content) => {
         }
       }, 100); // 增加延迟确保DOM稳定
     } catch (e) {
+      if (!isCurrent()) return;
       log.error("渲染 Markdown 内容时发生错误:", e);
       // 回退到基本的文本显示
       if (previewElement.value) {
@@ -544,6 +558,7 @@ const handleImageClick = (e) => {
 
 // 组件卸载时清理资源
 onBeforeUnmount(() => {
+  renderVersion++;
   // 清理所有定时器
   clearAllTimeouts();
 

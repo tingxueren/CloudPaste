@@ -43,7 +43,7 @@ onMounted(async () => {
   loadSettings();
   
   // 初始化数据加载
-  await Promise.all([loadJobs(), loadHandlerTypes(), loadAnalytics(), loadSchedulerTicker()]);
+  await Promise.allSettled([loadJobs(), loadHandlerTypes(), loadAnalytics(), loadSchedulerTicker()]);
 });
 
 onUnmounted(() => {
@@ -501,24 +501,30 @@ watch(
   },
 );
 
+// useScheduledJobs 已提示具体错误。只在 UI 事件边界处理拒绝，让失败的批量操作在原处停止。
+const jobAction = (action) => (...args) =>
+  action(...args).catch((error) => log.warn("调度任务操作失败", error?.message));
+
+const refreshTicker = jobAction(() => handleTickerRefresh());
+
 // 批量操作
-const handleBatchEnable = async () => {
+const handleBatchEnable = jobAction(async () => {
   for (const taskId of selectedJobs.value) {
     await toggleJobEnabled(taskId, true);
   }
   selectedJobs.value = [];
   await handleRefresh();
-};
+});
 
-const handleBatchDisable = async () => {
+const handleBatchDisable = jobAction(async () => {
   for (const taskId of selectedJobs.value) {
     await toggleJobEnabled(taskId, false);
   }
   selectedJobs.value = [];
   await handleRefresh();
-};
+});
 
-const handleBatchDelete = async () => {
+const handleBatchDelete = jobAction(async () => {
   const confirmed = await confirmFn({
     title: t("admin.scheduledJobs.deleteConfirmTitle"),
     message: `确定要删除选中的 ${selectedJobs.value.length} 个任务吗？此操作不可撤销。`,
@@ -530,18 +536,18 @@ const handleBatchDelete = async () => {
     }
     selectedJobs.value = [];
   }
-};
+});
 
 // 操作处理
-const handleRefresh = async () => {
+const handleRefresh = jobAction(async () => {
   await Promise.all([loadJobs(), loadAnalytics(), loadSchedulerTicker()]);
-};
+});
 
-const handleToggleEnabled = async (job) => {
+const handleToggleEnabled = jobAction(async (job) => {
   await toggleJobEnabled(job.taskId, !job.enabled);
-};
+});
 
-const handleDelete = async (job) => {
+const handleDelete = jobAction(async (job) => {
   const confirmed = await confirmFn({
     title: t("admin.scheduledJobs.deleteConfirmTitle"),
     message: t("admin.scheduledJobs.deleteConfirmMessage"),
@@ -550,18 +556,18 @@ const handleDelete = async (job) => {
   if (confirmed) {
     await deleteJob(job.taskId);
   }
-};
+});
 
-const handleRunNow = async (job) => {
+const handleRunNow = jobAction(async (job) => {
   await runJobNow(job.taskId);
   await loadJobs({}, { silent: true });
-};
+});
 
-const handleViewDetail = async (job) => {
+const handleViewDetail = jobAction(async (job) => {
   currentJob.value = job;
   await loadJobRuns(job.taskId);
   showDetailDialog.value = true;
-};
+});
 
 // 表格列配置
 const jobColumns = computed(() => [
@@ -1057,7 +1063,7 @@ const jobColumnClasses = {
               class="p-0.5 rounded transition disabled:opacity-50"
               :class="darkMode ? 'text-gray-400 hover:text-gray-200 hover:bg-gray-700' : 'text-gray-400 hover:text-gray-600 hover:bg-gray-100'"
               :disabled="schedulerTickerLoading"
-              @click="handleTickerRefresh"
+              @click="refreshTicker"
               :title="t('admin.scheduledJobs.ticker.refresh')"
             >
               <IconRefresh class="h-3 w-3" :class="{ 'animate-spin': schedulerTickerLoading }" />

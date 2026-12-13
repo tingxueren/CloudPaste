@@ -20,6 +20,24 @@ const VDITOR_MERMAID_SCRIPT_ID = "vditorMermaidScript";
 const VDITOR_MERMAID_VERSION = "11.6.0";
 const VDITOR_MERMAID_SCRIPT_SRC = `${VDITOR_ASSETS_BASE}/dist/js/mermaid/mermaid.min.js?v=${VDITOR_MERMAID_VERSION}`;
 
+// Vditor 会给未填写的 flowchart 草稿也调用 drawSVG，空图没有起点。
+const flowchartScript = VDITOR_ASSETS_BASE + "/dist/js/flowchart.js/flowchart.min.js";
+const guardedParsers = new WeakSet();
+function guardEmptyFlowchart(event) {
+  // 脚本按需插入，在 Vditor 的 onload 开始渲染前处理，不预加载图表库。
+  if (event.target?.tagName !== "SCRIPT" || event.target.getAttribute("src") !== flowchartScript) return;
+  const api = window.flowchart;
+  if (typeof api?.parse !== "function" || guardedParsers.has(api.parse)) return;
+  const parse = api.parse;
+  api.parse = function (source, ...args) {
+    if (typeof source === "string" && !source.replaceAll("\u200b", "").trim()) {
+      return { drawSVG() {} };
+    }
+    return parse.call(this, source, ...args);
+  };
+  guardedParsers.add(api.parse);
+}
+
 let VditorClass = null;
 let vditorCSSLoaded = false;
 let vditorLoading = false;
@@ -79,6 +97,7 @@ export const loadVditor = async () => {
 
         const checkReady = () => {
           if (window.Vditor) {
+            document.addEventListener("load", guardEmptyFlowchart, true);
             VditorClass = window.Vditor;
             resolve(VditorClass);
             return;

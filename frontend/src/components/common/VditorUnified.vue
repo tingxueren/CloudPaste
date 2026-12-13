@@ -15,7 +15,14 @@
     ></textarea>
 
     <!-- Markdown编辑器 (在Markdown模式下显示) -->
-    <div v-else :id="vditorId" class="w-full border rounded-lg" :class="darkMode ? 'border-gray-700' : 'border-gray-200'"></div>
+    <div
+      v-else
+      :id="vditorId"
+      class="w-full border rounded-lg"
+      :class="darkMode ? 'border-gray-700' : 'border-gray-200'"
+      @click.capture="ensureListSelection"
+      @touchstart.capture.passive="ensureListSelection"
+    ></div>
 
     <!-- 确认对话框：用于“清空内容”等需要二次确认的操作 -->
     <ConfirmDialog
@@ -129,6 +136,28 @@ const vditorId = `vditor-${Math.random().toString(16).slice(2)}-${Date.now()}`;
 
 // 纯文本内容
 const plainTextContent = ref(props.modelValue);
+
+// 即时渲染模式下，直接点列表时 Vditor 会尝试重写第一个 p。先把空选区定位到实际内容块。
+const ensureListSelection = (event) => {
+  const button = event.target.closest?.('button[data-type="list"], button[data-type="ordered-list"], button[data-type="check"]');
+  if (!button || !button.closest(".vditor-toolbar") || button.classList.contains("vditor-menu--disabled")) return;
+  const input = event.currentTarget.querySelector('.vditor-ir [contenteditable="true"]');
+  if (!input?.getClientRects().length) return;
+  const selection = window.getSelection();
+  if (!selection) return;
+  if (selection.rangeCount) {
+    const range = selection.getRangeAt(0);
+    if (input.contains(range.commonAncestorContainer) && (range.startContainer !== input || !range.collapsed)) return;
+  }
+  const saved = editor?.vditor?.ir?.range;
+  if (saved && saved.startContainer !== input && input.contains(saved.commonAncestorContainer)) {
+    selection.removeAllRanges();
+    selection.addRange(saved);
+    return;
+  }
+  const block = input.querySelector('[data-block="0"]');
+  if (block) selection.collapse(block, 0);
+};
 
 // 获取编辑器配置
 const getEditorConfig = (version) => {
