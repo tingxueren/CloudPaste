@@ -7,6 +7,10 @@ main = "unified-entry.js"
 compatibility_date = "2025-09-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Workers 没有 DOMParser，使用 AWS SDK 自带的纯 JS XML 解析器。
+[alias]
+"@aws-sdk/xml-builder" = "./node_modules/@aws-sdk/xml-builder/dist-cjs/index.js"
+
 # 开发服务器配置
 [dev]
 port = 8787

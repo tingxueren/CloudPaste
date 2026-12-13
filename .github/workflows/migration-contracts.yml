@@ -1,4 +1,4 @@
-name: SQLite migration contracts
+name: Backend contracts
 on:
   push:
     paths: &paths
@@ -22,4 +22,4 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --ignore-scripts
-      - run: node --test test/sqlite-migrations.test.js
+      - run: npm test
