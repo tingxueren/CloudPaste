@@ -9,6 +9,9 @@ on:
         default: ""
 
 jobs:
+  release-checks:
+    uses: ./.github/workflows/release-checks.yml
+
   setup:
     runs-on: ubuntu-latest
     outputs:
@@ -33,7 +36,7 @@ jobs:
           echo "version=dev-${SHORT_SHA}" >> $GITHUB_OUTPUT
 
   build-frontend:
-    needs: setup
+    needs: [setup, release-checks]
     runs-on: ubuntu-latest
     steps:
       - name: 检出代码

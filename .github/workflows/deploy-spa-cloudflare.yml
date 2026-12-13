@@ -54,9 +54,16 @@ jobs:
             echo "⏸️ SPA 自动部署已关闭，跳过部署"
           fi
 
-  deploy-spa:
+  release-checks:
     needs: check-config
     if: needs.check-config.outputs.should_deploy == 'true'
+    uses: ./.github/workflows/release-checks.yml
+    with:
+      export_frontend: true
+
+  deploy-spa:
+    needs: [check-config, release-checks]
+    if: needs.check-config.outputs.should_deploy == 'true' && needs.release-checks.result == 'success'
     runs-on: ubuntu-latest
 
     steps:
@@ -77,21 +84,11 @@ jobs:
             echo "is_deploy_button=false" >> $GITHUB_OUTPUT
           fi
 
-      # ==================== 步骤 1：构建前端 ====================
-      - name: Install frontend dependencies
-        working-directory: ./frontend
-        run: |
-          echo "安装前端依赖..."
-          npm ci
-
-      - name: Build frontend
-        working-directory: ./frontend
-        run: |
-          echo "构建前端静态资源..."
-          npm run build
-        env:
-          VITE_APP_ENV: production
-          VITE_ENABLE_DEVTOOLS: false
+      - name: Download the tested frontend
+        uses: actions/download-artifact@v4
+        with:
+          name: tested-frontend
+          path: frontend/dist
 
       - name: Verify frontend build
         run: |

@@ -52,9 +52,14 @@ jobs:
             echo "⏸️ 后端自动部署已关闭，跳过部署"
           fi
 
-  deploy-backend:
+  release-checks:
     needs: check-config
     if: needs.check-config.outputs.should_deploy == 'true'
+    uses: ./.github/workflows/release-checks.yml
+
+  deploy-backend:
+    needs: [check-config, release-checks]
+    if: needs.check-config.outputs.should_deploy == 'true' && needs.release-checks.result == 'success'
     runs-on: ubuntu-latest
     defaults:
       run:

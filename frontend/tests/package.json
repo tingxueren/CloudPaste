@@ -1,0 +1,10 @@
+{
+  "name": "cloudpaste-release-checks",
+  "private": true,
+  "scripts": {
+    "test": "node release.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.61.0"
+  }
+}
