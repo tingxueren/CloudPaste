@@ -18,5 +18,5 @@ Linux 缺少浏览器系统库时，参考 [发布检查](.github/workflows/rele
 ## 排查失败
 
 - 在 `frontend/tests/test-results/` 或 Actions 的 `layout-failures` 里查看失败页面、语言、尺寸和截图。按原顺序缩放复现，静态打开同一宽度可能看不出问题。
-- 新路由和交互分别补到 `frontend/tests/layout/run.cjs`、`scenes.cjs`。调整覆盖数量时说明原因。避免用放宽阈值或跳过浏览器处理回归。
+- 新路由和弹窗补到 `frontend/tests/layout/run.cjs`、`scenes.cjs`。试点只检查能否点击。新增按钮同时在 `frontend/tests/behavior/` 验证真实点击后的结果，保存要回读，取消要确认未写入。检查明细见 `test-results/behavior.json`。
 - 发布走仓库工作流。保留发布前检查依赖，失败时先修复并重跑。仅验证时可手动运行 CloudPaste release checks。

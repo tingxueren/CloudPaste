@@ -1,8 +1,6 @@
 module.exports = async (p, route, width, height) => {
   const summary = { ok: 0, skip: 0, fail: [] };
-  const all = p.locator(
-    ".safe-dialog button:visible,.mount-settings-drawer button:visible,.share-settings button:visible,.recent-actions button:visible,.manage-drawer button:visible",
-  );
+  const all = p.locator(module.exports.selector);
   for (const ctrl of await all.all()) {
     const label = (await ctrl.innerText()).slice(0, 18) || (await ctrl.getAttribute("aria-label")) || "icon";
     if (await ctrl.isDisabled()) {
@@ -26,3 +24,10 @@ module.exports = async (p, route, width, height) => {
   if (!summary.ok) throw Error("No actionable controls for " + route);
   return summary;
 };
+
+module.exports.selector =
+  ".safe-dialog button:visible,.mount-settings-drawer button:visible,.share-settings button:visible,.recent-actions button:visible,.manage-drawer button:visible";
+
+module.exports.widths = [390, 320, 667, 844];
+module.exports.height = (width) => (width >= 640 ? 390 : width < 370 ? 610 : 844);
+module.exports.routes = Object.keys(require("./scenes.cjs").actions).filter((route) => !route.includes("qa-"));

@@ -131,6 +131,17 @@ module.exports = async function startFixture(dist, bundle, stress) {
         "# 标题\n\n" + "LongExample".repeat(18),
       );
     }
+    const mount = await db.prepare("select id from storage_mounts where mount_path='/documents'").first();
+    await execute(
+      "insert into fs_search_index_state(mount_id, status,updated_at_ms) values(?, 'ready',?) on conflict(mount_id) do update set status='ready'",
+      mount.id,
+      Date.now(),
+    );
+    await execute(
+      "insert into fs_search_index_entries(mount_id,fs_path,name,size) values(?, '/documents/preview.png','preview.png',?)",
+      mount.id,
+      png.length,
+    );
     const listing = await call("/api/fs/list?path=%2Fdocuments&refresh=true");
     assert.ok(
       listing.items.some((item) => item.name === "preview.png"),
@@ -196,6 +207,19 @@ module.exports = async function startFixture(dist, bundle, stress) {
       port,
       site,
       auth,
+      png,
+      read: (query, ...args) =>
+        db
+          .prepare(query)
+          .bind(...args)
+          .first(),
+      // Send writes straight to the ephemeral Worker. The HTTP listener remains read-only.
+      async dispatch(resource, init) {
+        const url = new URL(resource, site);
+        assert.equal(url.origin, site);
+        assert.ok(url.pathname.startsWith("/api/"));
+        return mf.dispatchFetch(url.href, init);
+      },
       async close() {
         server.close();
         server.closeAllConnections();

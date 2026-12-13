@@ -35,17 +35,7 @@ const routes = [
     "scheduled-jobs/cleanup_upload_sessions/edit",
   ].map((p) => "/admin/" + p),
 ];
-const ready = {
-  "/": ".composer",
-  "/upload": ".file-list .file-item",
-  "/file/qa-file": ".file-container",
-  "/paste/qa-text": ".paste-view",
-  "/mount-explorer": ".mount-explorer-container .header",
-  "/mount-explorer/documents": ".mount-explorer-main .file-item",
-  "/admin/login": ".login-view input[type=password]",
-  "/admin/file-management": 'a[href="/file/qa-file"]',
-  "/admin/text-management": 'a[href="/paste/qa-text"]',
-};
+const openPage = require("./page.cjs");
 
 function matrix(stage) {
   const jobs = [];
@@ -53,7 +43,7 @@ function matrix(stage) {
   if (stage === "dialogs") {
     for (const route of Object.keys(actions)) {
       if (route !== "/admin/file-management") add(route, [390, 320, 430, 667, 844, 390], undefined, { scene: true });
-      if (!route.includes("qa-")) add(route, [390, 320, 667, 844], undefined, { scene: true, trialButtons: true });
+      if (trial.routes.includes(route)) add(route, trial.widths, undefined, { scene: true, trialButtons: true });
     }
     for (const title of ["上传", "任务列表", "新建文件夹"]) {
       add("/mount-explorer/documents", [390, 320, 667, 844, 390], undefined, { scene: true, panel: title });
@@ -74,86 +64,14 @@ function matrix(stage) {
 
 async function check(browser, fixture, job, artifacts) {
   const { stage, lang, widths, route, scene, trialButtons, panel } = job;
-  const { site, auth } = fixture;
   const mobile = stage !== "desktop";
-  const ctx = await browser.newContext({
-    locale: lang,
-    viewport: { width: widths[0], height: 844 },
-    isMobile: mobile,
-    hasTouch: mobile,
-    deviceScaleFactor: 1,
-    serviceWorkers: "block",
-    reducedMotion: "reduce",
-  });
-  await ctx.addInitScript(
-    ({ lang, route, auth, mobile }) => {
-      if (location.hostname !== "127.0.0.1") return;
-      if (route !== "/admin/login") localStorage.setItem("admin_token", auth);
-      localStorage.setItem("language", lang);
-      localStorage.setItem("themeMode", mobile ? "light" : "dark");
-      if (mobile) {
-        Object.defineProperty(navigator, "standalone", { value: true });
-        const m = window.matchMedia.bind(window);
-        window.matchMedia = (s) => {
-          const v = m(s);
-          if (s.includes("display-mode: standalone")) Object.defineProperty(v, "matches", { value: true });
-          return v;
-        };
-      }
-    },
-    { lang, route, auth, mobile },
-  );
-  const p = await ctx.newPage();
-  p.setDefaultTimeout(12000);
-  const errs = [];
-  p.on("pageerror", (err) => errs.push(err.message.slice(0, 90)));
-  await ctx.route("**/*", async (r) => {
-    const req = r.request(),
-      url = new URL(req.url());
-    if (url.origin !== site || !["GET", "HEAD", "OPTIONS"].includes(req.method())) return r.abort();
-    if (url.pathname.endsWith(".css") && mobile) {
-      const orig = await r.fetch();
-      let s = await orig.text();
-      if (mobile)
-        s = s
-          .replaceAll(/env\(safe-area-inset-top(?:,\s*0px)?\)/g, "var(--qa-inset-top)")
-          .replaceAll(/env\(safe-area-inset-bottom(?:,\s*0px)?\)/g, "var(--qa-inset-bottom)")
-          .replaceAll(/env\(safe-area-inset-(?:left|right)(?:,\s*0px)?\)/g, "var(--qa-inset-side)")
-          .replaceAll("(display-mode:standalone)", "(min-width:0px)")
-          .replaceAll("(display-mode: standalone)", "(min-width:0px)");
-      return r.fulfill({ body: s, contentType: "text/css" });
-    }
-    return r.continue();
-  });
+  const { ctx, p, errs } = await openPage(browser, fixture, { lang, mobile, width: widths[0], route });
   try {
-    await p.goto(site + route, { waitUntil: "load", timeout: 30000 });
-    await p
-      .locator(ready[route] || ".admin-surface > div > *")
-      .filter({ visible: true })
-      .first()
-      .waitFor();
-    await p.evaluate(() => document.fonts.ready);
-    if (mobile)
-      await p.addStyleTag({
-        content:
-          ":root{--qa-inset-top:47px;--qa-inset-bottom:34px;--qa-inset-side:0px}@media (orientation:landscape){:root{--qa-inset-top:0px;--qa-inset-bottom:21px;--qa-inset-side:47px}}",
-      });
-    await p.waitForTimeout(500);
     if (scene) await openScene(p, route, panel ? 'button[title="' + panel + '"]' : null);
     let clicks = 0,
       disabled = 0;
     for (const width of widths) {
-      const height = mobile
-        ? width >= 640
-          ? 390
-          : width < 370
-            ? 610
-            : 844
-        : width >= 1200
-          ? 910
-          : width < 600
-            ? 740
-            : 675;
+      const height = mobile ? trial.height(width) : width >= 1200 ? 910 : width < 600 ? 740 : 675;
       await p.setViewportSize({ width, height });
       await p.waitForTimeout(scene ? 400 : stage === "webkit" ? 310 : 180);
       let row = await p.evaluate(measure);
@@ -242,5 +160,8 @@ module.exports = async function run(stage, fixture, artifacts) {
   console.log(stage, measured + "/" + expected, "checks,", clicks, "trial clicks,", disabled, "disabled");
   assert.equal(failures.length, 0, "Layout regressions in " + stage);
   assert.equal(measured, { desktop: 1150, mobile: 400, webkit: 250, dialogs: 121 }[stage], "Incomplete page matrix");
-  if (stage === "dialogs") assert.ok(clicks >= 160, "Expected all 160 enabled targets");
+  if (stage === "dialogs") {
+    assert.equal(clicks, 160, "Incomplete trial checks");
+    assert.equal(disabled, 8, "Unexpected disabled controls");
+  }
 };

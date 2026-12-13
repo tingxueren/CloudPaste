@@ -5,6 +5,7 @@ const path = require("node:path");
 const os = require("node:os");
 const assert = require("node:assert/strict");
 const startFixture = require("./layout/fixture.cjs");
+const checkBehavior = require("./behavior/index.cjs");
 const checkLayout = require("./layout/run.cjs");
 const frontend = path.resolve(__dirname, "..");
 const backend = path.resolve(frontend, "../backend");
@@ -48,7 +49,7 @@ async function check(dist, bundle) {
     try {
       // Keep the two serial suites independent without overloading the CI runner.
       const results = await Promise.allSettled([
-        checkInteractions(normal.port),
+        checkInteractions(normal.port).then(() => checkBehavior(dist, bundle, reports)),
         (async () => {
           await checkLayout("desktop", normal, reports);
           for (const stage of ["mobile", "webkit", "dialogs"]) await checkLayout(stage, stress, reports);
