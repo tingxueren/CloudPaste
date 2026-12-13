@@ -1,13 +1,13 @@
 <template>
-  <div class="fixed inset-0 z-[60] overflow-auto bg-black bg-opacity-50 flex items-center justify-center p-2 sm:p-4 pt-20 sm:pt-4">
-    <div class="relative rounded-lg max-w-sm sm:max-w-lg w-full mx-auto shadow-xl overflow-hidden bg-white dark:bg-gray-800 max-h-[95vh] sm:max-h-[85vh]">
+  <div class="fixed inset-0 z-[60] overflow-auto bg-black bg-opacity-50 flex items-center justify-center safe-dialog">
+    <div class="relative rounded-lg max-w-sm sm:max-w-lg w-full mx-auto shadow-xl overflow-hidden flex flex-col bg-white dark:bg-gray-800 max-h-[95vh] sm:max-h-[85vh]">
       <!-- 标题栏 -->
       <div class="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-200 dark:border-gray-700">
         <h3 class="text-base sm:text-lg font-medium text-gray-900 dark:text-white">编辑文件信息</h3>
       </div>
 
       <!-- 表单内容 -->
-      <div class="px-4 sm:px-6 py-3 sm:py-4 overflow-y-auto" style="max-height: calc(95vh - 160px)">
+      <div class="px-4 sm:px-6 py-3 sm:py-4 overflow-y-auto">
         <div v-if="error" class="mb-4 p-3 rounded bg-red-100 dark:bg-red-900/20 text-red-600 dark:text-red-400">
           {{ error }}
         </div>

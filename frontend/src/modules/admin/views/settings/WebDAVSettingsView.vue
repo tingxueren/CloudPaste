@@ -236,7 +236,7 @@ const copyWebdavUrl = async () => {
         <!-- 卡片内容 -->
         <div class="p-5 space-y-4">
           <!-- WebDAV 地址 -->
-          <div class="flex items-center justify-between gap-4">
+          <div class="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
             <div class="flex-1 min-w-0">
               <label class="block text-sm font-medium" :class="darkMode ? 'text-gray-200' : 'text-gray-700'">
                 {{ t("admin.webdav.protocolInfo.webdavUrlLabel") }}
@@ -245,9 +245,9 @@ const copyWebdavUrl = async () => {
                 {{ t("admin.webdav.protocolInfo.webdavUrlHint") }}
               </p>
             </div>
-            <div class="flex items-center gap-2 flex-shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
               <div
-                class="px-3 py-2 rounded-lg font-mono text-sm"
+                class="min-w-0 px-3 py-2 rounded-lg font-mono text-sm [overflow-wrap:anywhere]"
                 :class="darkMode ? 'bg-gray-700/70 text-gray-200' : 'bg-gray-100 text-gray-700'"
               >
                 {{ webdavUrl }}

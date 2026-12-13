@@ -25,7 +25,7 @@
                 class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded cursor-pointer"
               />
             </div>
-            <div class="flex-1">
+            <div class="min-w-0 flex-1">
               <div class="flex items-center">
                 <!-- 文件图标 -->
                 <div class="flex-shrink-0 mr-2 w-5 h-5">
@@ -33,14 +33,14 @@
                 </div>
                 <!-- 文件名 -->
                 <RouterLink v-if="file.slug" :to="{ name: 'FileView', params: { slug: file.slug } }"
-                  class="font-medium cursor-pointer hover:underline"
+                  class="min-w-0 truncate font-medium cursor-pointer hover:underline"
                   :class="darkMode ? 'text-primary-400' : 'text-primary-600'"
                   :title="file.filename"
                   @click.stop
                 >{{ truncateFilename(file.filename) }}</RouterLink>
-                <span v-else>{{ truncateFilename(file.filename) }}</span>
+                <span v-else class="min-w-0 truncate" :title="file.filename">{{ truncateFilename(file.filename) }}</span>
                 <!-- 分享相关操作（与文本分享页一致：放在文件名旁） -->
-                <div class="ml-2 flex items-center space-x-1">
+                <div class="ml-2 flex shrink-0 items-center space-x-1">
                   <button
                     @click.stop="emit('copy-link', file)"
                     class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full relative transition-colors"

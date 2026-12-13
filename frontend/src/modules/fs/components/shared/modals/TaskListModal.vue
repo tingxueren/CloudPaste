@@ -1,13 +1,13 @@
 <template>
   <div
     v-if="isOpen"
-    class="fixed inset-0 z-[60] overflow-hidden bg-black bg-opacity-50 flex items-center justify-center p-2 sm:p-4"
+    class="fixed inset-0 z-[60] overflow-hidden bg-black bg-opacity-50 flex items-center justify-center safe-dialog"
     @click.self="close"
     @keydown.esc="close"
   >
     <div
       class="relative w-full bg-white dark:bg-gray-800 rounded-lg shadow-xl flex flex-col"
-      style="max-width: 480px; max-height: 420px"
+      style="max-width: 480px; max-height: min(100%, 420px)"
     >
       <!-- 固定头部 -->
       <div

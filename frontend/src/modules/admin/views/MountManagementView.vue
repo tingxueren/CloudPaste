@@ -136,7 +136,7 @@ onMounted(() => {
     </div>
 
     <!-- 上次刷新时间显示 -->
-    <div class="flex justify-between items-center mb-3 sm:mb-4" v-if="lastRefreshTime">
+    <div class="flex flex-wrap gap-2 justify-between items-center mb-3 sm:mb-4" v-if="lastRefreshTime">
       <div class="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
         <span class="inline-flex items-center">
           <IconClock class="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
@@ -145,15 +145,15 @@ onMounted(() => {
       </div>
 
       <!-- 右侧：搜索框 + 视图切换 -->
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 w-full min-w-0 sm:w-80">
         <!-- 搜索框 -->
-        <div class="max-w-md">
+        <div class="max-w-md min-w-0 flex-1">
           <div class="relative rounded-md shadow-sm">
             <input
               type="text"
               v-model="searchQuery"
               :placeholder="$t('admin.mount.search')"
-              class="w-full px-3 py-1.5 rounded-md focus:outline-none focus:ring-2"
+              class="w-full pl-3 pr-9 py-1.5 rounded-md focus:outline-none focus:ring-2"
               :class="
                 darkMode
                   ? 'bg-gray-700 text-white placeholder-gray-400 focus:ring-blue-500 focus:border-blue-500 border border-gray-600'
@@ -401,7 +401,7 @@ onMounted(() => {
       </div>
 
       <!-- 网格视图 (保持原有布局) -->
-      <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
         <!-- 分页显示的挂载点 -->
         <div
           v-for="mount in filteredMounts.slice(pagination.offset, pagination.offset + pagination.limit)"
@@ -530,7 +530,7 @@ onMounted(() => {
               </div>
 
               <!-- 操作按钮组 - 根据用户类型显示不同按钮 -->
-              <div class="flex justify-end space-x-2">
+              <div class="flex flex-wrap justify-end gap-2 [&>button]:whitespace-nowrap">
                 <!-- 管理员可以进行所有操作 -->
                 <template v-if="isAdmin">
                   <button

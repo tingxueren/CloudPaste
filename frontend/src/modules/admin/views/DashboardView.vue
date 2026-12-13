@@ -699,7 +699,7 @@ useEventListener(window, "languageChanged", handleLanguageChange);
   <!-- 管理员仪表板内容 -->
   <div v-else class="flex flex-col h-full w-full">
     <!-- 标题和刷新按钮 -->
-    <div class="flex justify-between items-center mb-4 md:mb-6">
+    <div class="flex flex-wrap gap-2 justify-between items-center mb-4 md:mb-6">
       <h2 class="text-xl font-bold" :class="darkMode ? 'text-white' : 'text-gray-800'">
         {{ t("admin.dashboard.systemOverview") }}
       </h2>
@@ -811,7 +811,7 @@ useEventListener(window, "languageChanged", handleLanguageChange);
     <div class="mb-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
       <!-- 存储空间使用量 -->
       <div class="p-4 rounded-lg shadow transition-shadow hover:shadow-md" :class="darkMode ? 'bg-gray-700' : 'bg-white'">
-        <div class="flex justify-between items-center mb-2">
+        <div class="flex flex-wrap gap-2 justify-between items-center mb-2">
           <h3 class="text-lg font-semibold" :class="darkMode ? 'text-white' : 'text-gray-800'">
             {{ t("admin.dashboard.storageUsage") }}
           </h3>
@@ -820,7 +820,7 @@ useEventListener(window, "languageChanged", handleLanguageChange);
           <div class="relative">
             <button
               @click="$refs.bucketDropdown.classList.toggle('hidden')"
-              class="px-2 py-1 text-xs rounded flex items-center"
+              class="px-2 py-1 text-xs whitespace-nowrap rounded flex items-center"
               :class="darkMode ? 'bg-gray-600 text-gray-200 hover:bg-gray-500' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'"
             >
               <span>{{ currentBucketData.name }}</span>
@@ -1347,7 +1347,7 @@ useEventListener(window, "languageChanged", handleLanguageChange);
         </div>
 
         <!-- Chart.js图表 -->
-        <div class="h-60 sm:h-68 md:h-72">
+        <div class="relative h-60 sm:h-68 md:h-72 [&>canvas]:max-w-full">
           <Bar v-if="chartType === 'bar'" :data="chartData" :options="chartOptions" />
           <Line v-else :data="chartData" :options="chartOptions" />
         </div>
@@ -1355,7 +1355,7 @@ useEventListener(window, "languageChanged", handleLanguageChange);
     </div>
 
     <!-- 系统信息卡片 -->
-    <div class="flex flex-col sm:flex-row gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 [overflow-wrap:anywhere]">
       <!-- 版本信息 -->
       <div class="flex-1 p-3 rounded-lg shadow transition-shadow hover:shadow-md" :class="darkMode ? 'bg-gray-700' : 'bg-white'">
         <div class="flex items-center mb-2">

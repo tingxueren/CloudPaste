@@ -1,5 +1,5 @@
 <template>
-  <nav class="manage-shortcuts md:hidden" :aria-label="$t('nav.admin')">
+  <nav class="manage-shortcuts flex lg:hidden" :aria-label="$t('nav.admin')">
     <button type="button" @click="$emit('toggle-mobile-sidebar')" :aria-label="$t('nav.admin')">
       <IconHamburger size="lg" />
     </button>

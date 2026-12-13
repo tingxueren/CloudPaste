@@ -156,7 +156,7 @@ export default {
   nav: {
     home: "Text Editor",
     upload: "File Upload",
-    mountExplorer: "Mount Explorer",
+    mountExplorer: "Mounts",
     admin: "Admin Panel",
     menu: "Main Menu",
   },

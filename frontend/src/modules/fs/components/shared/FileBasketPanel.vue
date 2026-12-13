@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div v-if="isOpen" class="fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div v-if="isOpen" class="fixed inset-0 z-[60] flex items-center justify-center safe-dialog">
       <div class="absolute inset-0 bg-black/20 backdrop-blur-[1px]" @click="close"></div>
 
       <!-- 面板本体 -->
@@ -36,7 +36,7 @@
         </div>
 
         <!-- 内容区 -->
-        <div class="flex-1 overflow-y-auto p-3 sm:p-4" style="max-height: 500px; min-height: 200px;">
+        <div class="flex-1 overflow-y-auto p-3 sm:p-4" style="max-height: 500px; ">
           <!-- 空状态 -->
           <div v-if="!hasCollection" class="text-center py-8" :class="darkMode ? 'text-gray-400' : 'text-gray-600'">
             <IconCollection class="h-12 w-12 mx-auto mb-3 opacity-30" aria-hidden="true" />

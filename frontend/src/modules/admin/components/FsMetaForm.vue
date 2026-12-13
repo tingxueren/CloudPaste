@@ -326,7 +326,7 @@ const handleCancel = () => {
 </script>
 
 <template>
-  <div class="fixed inset-0 z-[60] overflow-auto bg-black bg-opacity-50 flex items-center justify-center p-2 sm:p-4 pt-20 sm:pt-4" @click.self="handleCancel">
+  <div class="fixed inset-0 z-[60] overflow-auto bg-black bg-opacity-50 flex items-center justify-center safe-dialog" @click.self="handleCancel">
     <div
       class="w-full max-w-sm sm:max-w-lg md:max-w-2xl rounded-lg shadow-xl overflow-hidden max-h-[95vh] sm:max-h-[85vh] flex flex-col"
       :class="darkMode ? 'bg-gray-800 text-white' : 'bg-white text-gray-800'"

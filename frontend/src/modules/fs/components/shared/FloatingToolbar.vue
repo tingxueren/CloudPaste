@@ -1,16 +1,19 @@
 <template>
   <!-- Speed Dial 浮动工具栏 - Glassmorphism 风格 -->
-  <Teleport to="body">
+  <Teleport to="body" :disabled="compact">
     <div
-      class="fixed z-50 right-4 mount-floating group"
-      @mouseenter="handleMouseEnter"
-      @mouseleave="handleMouseLeave"
+      ref="toolbar"
+      class="group"
+      :class="compact ? 'relative' : 'fixed z-50 right-4 mount-floating'"
+      @keydown.esc="closeCompact"
     >
       <!-- Speed Dial 菜单项 -->
       <Transition name="speed-dial">
         <div
           v-show="isExpanded"
-          class="flex flex-col-reverse items-center mb-2.5 space-y-reverse space-y-1.5"
+          class="flex items-center"
+          :class="compact ? 'compact-tools' : 'flex-col-reverse mb-2.5 space-y-reverse space-y-1.5'"
+          @click="closeCompact"
         >
           <!-- 设置按钮 -->
           <SpeedDialItem
@@ -116,8 +119,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, h } from 'vue'
-import { useLocalStorage } from '@vueuse/core'
+import { ref, computed, watch, h } from 'vue'
+import { onClickOutside, useLocalStorage, useMediaQuery } from '@vueuse/core'
 import { useI18n } from 'vue-i18n'
 import {
   IconSettings,
@@ -206,19 +209,20 @@ const emit = defineEmits([
 const { t } = useI18n()
 
 // 展开/收起状态
-const isExpanded = useLocalStorage('floating-toolbar-expanded', false)
-let hoverTimeout = null
-
-// 保留生命周期钩子，方便未来扩展
-onMounted(() => {})
-
-// 组件卸载时清理 timeout
-onBeforeUnmount(() => {
-  if (hoverTimeout) {
-    clearTimeout(hoverTimeout)
-    hoverTimeout = null
-  }
+const toolbar = ref(null)
+const compact = useMediaQuery('(max-width: 767px), (max-height: 520px)')
+const desktopExpanded = useLocalStorage('floating-toolbar-expanded', false)
+const compactExpanded = ref(false)
+const isExpanded = computed({
+  get: () => compact.value ? compactExpanded.value : desktopExpanded.value,
+  set: (value) => {
+    if (compact.value) compactExpanded.value = value
+    else desktopExpanded.value = value
+  },
 })
+const closeCompact = () => { compactExpanded.value = false }
+watch(compact, closeCompact)
+onClickOutside(toolbar, closeCompact)
 
 // 触发按钮样式 - 简洁中性风格，无蓝色
 const triggerButtonClass = computed(() => {
@@ -230,19 +234,6 @@ const triggerButtonClass = computed(() => {
 // 切换展开/收起
 function toggleExpand() {
   isExpanded.value = !isExpanded.value
-}
-
-// Hover 触发（可选）
-function handleMouseEnter() {
-  if (hoverTimeout) clearTimeout(hoverTimeout)
-  // 可以启用 hover 展开，取消下面注释
-  // hoverTimeout = setTimeout(() => { isExpanded.value = true }, 100)
-}
-
-function handleMouseLeave() {
-  if (hoverTimeout) clearTimeout(hoverTimeout)
-  // 可以启用 hover 收起，取消下面注释
-  // hoverTimeout = setTimeout(() => { isExpanded.value = false }, 300)
 }
 
 // 事件处理
@@ -276,6 +267,22 @@ function handleSettings() {
 </script>
 
 <style scoped>
+.compact-tools {
+  position: absolute;
+  z-index: 35;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 40px);
+  gap: 8px;
+  padding: 10px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--lift);
+}
+.compact-tools :deep([class*="group-hover"]) { display: none; }
+
 /* 主触发按钮动画 - 更细腻的交互 */
 .speed-dial-trigger {
   transition: 

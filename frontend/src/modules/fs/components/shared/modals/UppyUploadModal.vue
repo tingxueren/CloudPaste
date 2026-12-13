@@ -1,7 +1,7 @@
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-[60] overflow-auto bg-black bg-opacity-50 flex items-center justify-center p-2 sm:p-4 pt-20 sm:pt-4">
+  <div v-if="isOpen" class="fixed inset-0 z-[60] overflow-auto bg-black bg-opacity-50 flex items-center justify-center safe-dialog">
     <div
-      class="relative w-full max-w-sm sm:max-w-3xl lg:max-w-5xl h-auto min-h-[400px] sm:min-h-[500px] max-h-[85vh] sm:max-h-[80vh] rounded-lg shadow-xl flex flex-col"
+      class="relative w-full max-w-sm sm:max-w-3xl lg:max-w-5xl h-[85dvh] sm:h-[80dvh] rounded-lg shadow-xl flex flex-col"
       :class="darkMode ? 'bg-gray-800' : 'bg-white'"
     >
       <!-- 弹窗标题栏 -->
@@ -51,15 +51,15 @@
 
       <!-- 底部操作栏 -->
       <div class="p-4 border-t" :class="darkMode ? 'border-gray-700 bg-gray-800/50' : 'border-gray-200 bg-gray-50/50'">
-        <div class="flex justify-between items-center">
-          <div class="flex items-center space-x-4">
-            <div class="flex items-center space-x-2">
+        <div class="flex gap-2 justify-between items-center">
+          <div class="flex min-w-0 items-center">
+            <div class="flex min-w-0 items-center space-x-2">
               <IconFolder size="sm" :class="darkMode ? 'text-gray-400' : 'text-gray-500'" aria-hidden="true" />
-              <span class="text-sm" :class="darkMode ? 'text-gray-400' : 'text-gray-500'"> {{ t("mount.uppy.targetPath") }} {{ currentPath }} </span>
+              <span class="text-sm truncate" :title="currentPath" :class="darkMode ? 'text-gray-400' : 'text-gray-500'"> {{ t("mount.uppy.targetPath") }} {{ currentPath }} </span>
             </div>
           </div>
 
-          <div class="flex items-center space-x-2">
+          <div class="flex shrink-0 items-center whitespace-nowrap">
             <!-- 开始上传按钮 -->
             <button
               v-if="canStartUpload"

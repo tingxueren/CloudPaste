@@ -14,8 +14,8 @@
 
     <!-- 主内容区域 - 混合导航模式，响应侧边栏收缩状态 -->
     <main
-      class="admin-main w-full md:w-auto md:fixed md:right-0 md:bottom-0 md:overflow-y-auto focus:outline-none transition-all duration-300"
-      :class="sidebarCollapsed ? 'md:left-16' : 'md:left-64'"
+      class="admin-main w-full lg:w-auto lg:fixed lg:right-0 lg:bottom-0 lg:overflow-y-auto focus:outline-none transition-all duration-300"
+      :class="sidebarCollapsed ? 'lg:left-16' : 'lg:left-64'"
     >
       <!-- 背景颜色包装器 -->
       <div class="min-h-full flex flex-col p-3 md:p-6">
@@ -35,9 +35,9 @@
 
 <script setup>
 import "@/i18n/admin.js";
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import { useRouter } from "vue-router";
-import { useEventListener } from "@vueuse/core";
+import { useEventListener, useMediaQuery } from "@vueuse/core";
 import AdminSidebar from "@/modules/admin/components/AdminSidebar.vue";
 import AdminHeader from "@/modules/admin/components/AdminHeader.vue";
 import { useAuthStore } from "@/stores/authStore.js";
@@ -67,6 +67,8 @@ const toggleMobileSidebar = () => {
 const closeMobileSidebar = () => {
   isMobileSidebarOpen.value = false;
 };
+
+watch(useMediaQuery("(min-width: 1024px)"), closeMobileSidebar);
 
 // 处理侧边栏收缩状态变化
 const handleSidebarToggle = (event) => {

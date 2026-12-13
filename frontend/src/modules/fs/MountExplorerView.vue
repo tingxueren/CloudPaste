@@ -4,7 +4,7 @@
       <h2 class="text-xl font-semibold" :class="darkMode ? 'text-gray-100' : 'text-gray-900'">{{ $t("mount.title") }}</h2>
 
       <!-- 右侧按钮组 -->
-      <div class="flex shrink-0 items-center gap-2">
+      <div class="mount-header-actions flex shrink-0 items-center gap-2">
         <!-- 搜索按钮 -->
         <button
           @click="handleOpenSearchModal"
@@ -48,6 +48,19 @@
         >
           <IconSettings size="sm" class="w-4 h-4" aria-hidden="true" />
         </button>
+        <FloatingToolbar
+          v-if="hasPermission"
+          :dark-mode="darkMode"
+          :can-write="!isVirtualDirectory"
+          :show-checkboxes="explorerSettings.showCheckboxes"
+          @refresh="handleRefresh"
+          @new-folder="handleCreateFolder"
+          @upload="handleOpenUploadModal"
+          @toggle-checkboxes="explorerSettings.toggleShowCheckboxes"
+          @open-basket="handleOpenFileBasket"
+          @open-tasks="handleOpenTasksModal"
+          @settings="handleOpenSettingsDrawer"
+        />
       </div>
     </div>
 
@@ -393,20 +406,6 @@
       @clear-selection="handleClearSelection"
     />
 
-    <!-- 浮动工具栏 (右下角快捷操作) -->
-    <FloatingToolbar
-      v-if="hasPermission"
-      :dark-mode="darkMode"
-      :can-write="!isVirtualDirectory"
-      :show-checkboxes="explorerSettings.showCheckboxes"
-      @refresh="handleRefresh"
-      @new-folder="handleCreateFolder"
-      @upload="handleOpenUploadModal"
-      @toggle-checkboxes="explorerSettings.toggleShowCheckboxes"
-      @open-basket="handleOpenFileBasket"
-      @open-tasks="handleOpenTasksModal"
-      @settings="handleOpenSettingsDrawer"
-    />
 
     <!-- 返回顶部按钮 -->
     <BackToTop :dark-mode="darkMode" />

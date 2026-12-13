@@ -1,7 +1,7 @@
 <template>
-  <div v-if="isOpen" class="fixed inset-0 z-[60] overflow-auto bg-black bg-opacity-50 flex items-center justify-center p-2 sm:p-4 pt-20 sm:pt-4">
+  <div v-if="isOpen" class="fixed inset-0 z-[60] overflow-auto bg-black bg-opacity-50 flex items-center justify-center safe-dialog">
     <div
-      class="relative w-full max-w-sm sm:max-w-lg bg-white dark:bg-gray-800 rounded-lg shadow-xl max-h-[85vh] sm:max-h-[80vh] overflow-hidden"
+      class="relative w-full max-w-sm sm:max-w-lg bg-white dark:bg-gray-800 rounded-lg shadow-xl max-h-[85vh] sm:max-h-[80vh] overflow-hidden flex flex-col"
       :class="darkMode ? 'bg-gray-800' : 'bg-white'"
     >
       <!-- 标题栏 -->
@@ -13,7 +13,7 @@
       </div>
 
       <!-- 内容区 -->
-      <div class="p-3 sm:p-4 overflow-y-auto" style="max-height: calc(85vh - 140px)">
+      <div class="p-3 sm:p-4 overflow-y-auto">
         <!-- 已选项目信息 -->
         <div class="mb-3 text-sm" :class="darkMode ? 'text-gray-300' : 'text-gray-600'">
           {{

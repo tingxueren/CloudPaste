@@ -15,7 +15,7 @@
     <!-- 文件列表 -->
     <div v-else>
       <!-- 表格头部 - 桌面视图 -->
-      <div class="hidden md:grid md:grid-cols-file-list gap-4 py-2 border-b mb-3" :class="darkMode ? 'border-gray-700 text-gray-300' : 'border-gray-200 text-gray-600'">
+      <div class="recent-row gap-4 px-4 py-2 border-b mb-3" :class="darkMode ? 'border-gray-700 text-gray-300' : 'border-gray-200 text-gray-600'">
         <div class="text-sm font-medium">{{ t("file.fileName") }}</div>
         <div class="text-sm font-medium">{{ t("file.fileSize") }}</div>
         <div class="text-sm font-medium">{{ t("file.fileType") }}</div>
@@ -34,7 +34,7 @@
           :class="darkMode ? 'border-gray-700 hover:border-gray-600 bg-gray-800/30' : 'border-gray-200 hover:border-gray-300 bg-white'"
         >
           <!-- 桌面视图 - 表格式布局 -->
-          <div class="hidden md:grid md:grid-cols-file-list gap-4 items-center p-4">
+          <div class="recent-row gap-4 items-center p-4">
             <div class="truncate">
               <div class="flex items-center">
                 <!-- 文件图标 -->
@@ -151,11 +151,11 @@
           </div>
 
           <!-- 移动视图 - 卡片式布局 -->
-          <div class="md:hidden p-3">
+          <div class="recent-card p-3">
             <div class="flex items-start justify-between">
-              <div class="flex items-start">
+              <div class="flex items-start min-w-0">
                 <!-- 文件图标 -->
-                <div class="mr-3 mt-0.5 w-6 h-6">
+                <div class="mr-3 mt-0.5 w-6 h-6 shrink-0">
                   <span v-html="getFileIconClassLocal(file)"></span>
                 </div>
 
@@ -187,7 +187,7 @@
               </div>
 
               <!-- 密码状态 -->
-              <div class="flex flex-col items-end ml-2">
+              <div class="flex shrink-0 flex-col items-end ml-2">
                 <span
                   v-if="file.has_password"
                   class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
@@ -202,7 +202,7 @@
             </div>
 
             <!-- 操作按钮 - 移动视图 -->
-            <div class="flex justify-end mt-3 space-x-3">
+            <div class="recent-actions mt-3">
               <!-- 打开链接按钮 -->
               <button
                 @click.stop="openFileUrl(file)"
@@ -254,7 +254,7 @@
     </div>
 
     <!-- 删除确认对话框 -->
-    <div v-if="showDeleteConfirm" class="fixed inset-0 flex items-center justify-center z-[60] p-2 sm:p-4 pt-20 sm:pt-4">
+    <div v-if="showDeleteConfirm" class="fixed inset-0 flex items-center justify-center z-[60] safe-dialog">
       <div class="absolute inset-0 bg-black opacity-50" @click="cancelDelete"></div>
       <div class="bg-white dark:bg-gray-800 rounded-lg p-4 sm:p-6 shadow-lg max-w-xs sm:max-w-md w-full relative z-10">
         <h3 class="text-lg font-medium mb-4" :class="darkMode ? 'text-white' : 'text-gray-900'">{{ t("file.confirmDelete") }}</h3>
@@ -288,7 +288,7 @@
     </div>
 
     <!-- 二维码弹窗 -->
-    <div v-if="showQRModal" class="fixed inset-0 flex items-center justify-center z-50">
+    <div v-if="showQRModal" class="fixed inset-0 flex items-center justify-center z-50 safe-dialog">
       <div class="absolute inset-0 bg-black opacity-50" @click="closeQRCode"></div>
       <div class="bg-white dark:bg-gray-800 rounded-lg p-6 shadow-lg max-w-sm w-full relative z-10">
         <div class="flex justify-between items-center mb-4">
@@ -600,6 +600,7 @@ onUnmounted(() => {
 
 <style scoped>
 .file-list {
+  container-type: inline-size;
   width: 100%;
 }
 
@@ -611,10 +612,20 @@ onUnmounted(() => {
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
 }
 
-/* 表格列宽格式（保持与原组件一致） */
-@media (min-width: 768px) {
-  .md\:grid-cols-file-list {
-    grid-template-columns: 2fr 0.8fr 1fr 0.8fr 0.8fr 1.5fr 0.8fr;
+.recent-row { display: none; }
+.recent-card { overflow-wrap: anywhere; }
+.recent-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.recent-actions button { flex: 1 0 auto; min-height: 40px; justify-content: center; white-space: nowrap; }
+
+@container (max-width: 430px) {
+  .recent-actions button { flex-basis: 28%; padding-inline: 6px; }
+}
+
+@container (min-width: 940px) {
+  .recent-card { display: none; }
+  .recent-row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) 0.8fr minmax(0, 1fr) 0.8fr 0.8fr 1.5fr 180px;
   }
 }
 

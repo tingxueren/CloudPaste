@@ -649,7 +649,7 @@ const handleCancel = () => {
               <button
                 type="button"
                 @click="formData.enabled = !formData.enabled"
-                class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
+                class="relative inline-flex shrink-0 h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
                 :class="[
                   formData.enabled ? 'bg-primary-500' : (darkMode ? 'bg-gray-600' : 'bg-gray-300'),
                   darkMode ? 'focus:ring-offset-gray-800' : ''
@@ -673,7 +673,7 @@ const handleCancel = () => {
         :class="darkMode ? 'bg-gray-800/50 border-gray-700' : 'bg-white border-gray-200'"
       >
         <div
-          class="px-4 py-3 border-b flex items-center justify-between flex-shrink-0"
+          class="px-4 py-3 border-b flex flex-wrap gap-2 items-center justify-between flex-shrink-0"
           :class="darkMode ? 'border-gray-700' : 'border-gray-200'"
         >
           <h3 class="text-sm font-semibold flex items-center gap-2" :class="darkMode ? 'text-gray-100' : 'text-gray-900'">
@@ -690,7 +690,7 @@ const handleCancel = () => {
           </h3>
 
           <!-- 模式切换 -->
-          <div class="flex rounded-md overflow-hidden border" :class="darkMode ? 'border-gray-600' : 'border-gray-300'">
+          <div class="flex shrink-0 rounded-md overflow-hidden border" :class="darkMode ? 'border-gray-600' : 'border-gray-300'">
             <button
               type="button"
               @click="configMode = 'form'"

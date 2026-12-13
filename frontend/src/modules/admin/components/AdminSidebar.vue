@@ -2,7 +2,7 @@
   <div>
     <!-- 桌面端侧边栏 - 为全局header留出空间，支持收缩 -->
     <div
-      class="manage-rail hidden md:block fixed left-0 border-r z-30 transition-all duration-300"
+      class="manage-rail hidden lg:block fixed left-0 border-r z-30 transition-all duration-300"
       :class="[isCollapsed ? 'w-16' : 'w-64', darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200']"
     >
       <div class="flex flex-col h-full">
@@ -283,7 +283,7 @@
 
     <!-- 移动端侧边栏覆盖层 - 混合导航模式下的层级管理 -->
     <transition name="slide">
-      <div v-if="isMobileSidebarOpen" class="md:hidden fixed inset-0 z-[60] flex">
+      <div v-if="isMobileSidebarOpen" class="lg:hidden fixed inset-0 z-[60] flex">
         <!-- 侧边栏背景遮罩 -->
         <div class="fixed inset-0 bg-gray-900 bg-opacity-50 transition-opacity" @click="$emit('close-mobile-sidebar')"></div>
 

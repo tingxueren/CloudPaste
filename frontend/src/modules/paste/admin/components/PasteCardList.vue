@@ -157,23 +157,24 @@ const isExpired = (paste) => {
     <!-- 移动端卡片列表 - 遍历pastes数组生成卡片 -->
     <div v-for="paste in pastes" :key="paste.id" class="p-4 bg-white dark:bg-gray-800 border-b dark:border-gray-700">
       <!-- 卡片头部 - 链接和操作按钮 -->
-      <div class="flex justify-between items-start mb-2">
+      <div class="flex flex-col gap-2 mb-2 sm:flex-row sm:justify-between sm:items-center">
         <!-- 左侧：复选框、链接和复制按钮 -->
-        <div class="flex items-center">
+        <div class="flex items-center min-w-0">
           <input
             type="checkbox"
             :checked="selectedPastes.includes(paste.id)"
             @change="$emit('toggle-select-item', paste.id)"
-            class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded cursor-pointer mr-2"
+            class="shrink-0 h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded cursor-pointer mr-2"
           />
           <RouterLink
-            class="cursor-pointer font-medium text-base hover:underline"
+            class="min-w-0 truncate cursor-pointer font-medium text-base hover:underline"
+            :title="paste.title || paste.remark || paste.slug"
             :to="{ name: 'PasteView', params: { slug: paste.slug } }"
             :class="isExpired(paste) ? 'text-red-600 dark:text-red-400' : 'text-primary-600 dark:text-primary-400'"
           >
             {{ paste.title || paste.remark || paste.slug }}
           </RouterLink>
-          <button @click="$emit('copy-link', paste.slug)" class="ml-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 relative" title="复制链接">
+          <button @click="$emit('copy-link', paste.slug)" class="ml-2 shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 relative" title="复制链接">
             <IconCopy class="h-4 w-4" />
             <!-- 添加复制成功提示 -->
             <span v-if="copiedTexts[paste.id]" class="absolute -top-8 left-1/2 transform -translate-x-1/2 px-2 py-1 text-xs text-white bg-green-500 rounded whitespace-nowrap">
@@ -181,32 +182,32 @@ const isExpired = (paste) => {
             </span>
           </button>
           <!-- 添加二维码按钮 -->
-          <button @click="$emit('show-qrcode', paste.slug)" class="ml-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" title="显示二维码">
+          <button @click="$emit('show-qrcode', paste.slug)" class="ml-2 shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" title="显示二维码">
             <IconQrCode class="h-4 w-4" />
           </button>
         </div>
 
         <!-- 右侧：操作按钮组（预览、编辑、删除） -->
-        <div class="flex space-x-2">
+        <div class="flex shrink-0 justify-end space-x-2">
           <!-- 预览按钮 -->
-          <button class="text-primary-600 hover:text-primary-900 dark:text-primary-400 dark:hover:text-primary-300 p-1" @click="$emit('preview', paste)">
+          <button class="text-primary-600 hover:text-primary-900 dark:text-primary-400 dark:hover:text-primary-300 p-2" @click="$emit('preview', paste)">
             <IconEye class="h-5 w-5" />
           </button>
 
           <!-- 编辑按钮 -->
-          <button class="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 p-1" @click="$emit('edit', paste)">
+          <button class="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 p-2" @click="$emit('edit', paste)">
             <IconRename class="h-5 w-5" />
           </button>
 
           <!-- 复制原始文本直链按钮 -->
-          <button class="text-purple-600 hover:text-purple-900 dark:text-purple-400 dark:hover:text-purple-300 p-1 relative" @click="$emit('copy-raw-link', paste.slug)">
+          <button class="text-purple-600 hover:text-purple-900 dark:text-purple-400 dark:hover:text-purple-300 p-2 relative" @click="$emit('copy-raw-link', paste.slug)">
             <IconLink class="h-5 w-5" />
             <!-- 原始文本直链复制成功提示 -->
             <span v-if="copiedRawTexts[paste.id]" class="absolute -top-8 right-0 px-2 py-1 text-xs text-white bg-green-500 rounded whitespace-nowrap">已复制直链</span>
           </button>
 
           <!-- 删除按钮 -->
-          <button class="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 p-1" @click="$emit('delete', paste.id)">
+          <button class="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 p-2" @click="$emit('delete', paste.id)">
             <IconDelete class="h-5 w-5" />
           </button>
         </div>
@@ -218,7 +219,7 @@ const isExpired = (paste) => {
         <div>
           <div class="text-gray-500 dark:text-gray-400 text-xs mb-1">备注</div>
           <span
-            class="truncate max-w-xs inline-block px-2 py-1 rounded"
+            class="truncate max-w-full inline-block px-2 py-1 rounded"
             :class="[
               paste.remark ? 'bg-blue-50 dark:bg-blue-900 text-blue-700 dark:text-blue-300' : darkMode ? 'text-gray-300' : 'text-gray-500',
               isExpired(paste) ? 'text-red-600 dark:text-red-400' : '',

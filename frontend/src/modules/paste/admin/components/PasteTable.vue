@@ -15,23 +15,24 @@
       <div v-for="paste in data" :key="paste.id" class="bg-white dark:bg-gray-800 border-b dark:border-gray-700 last:border-b-0">
         <!-- 卡片头部 - 复选框、链接和操作按钮 -->
         <div class="p-4">
-          <div class="flex justify-between items-start mb-2">
+          <div class="flex flex-col gap-2 mb-2 sm:flex-row sm:justify-between sm:items-center">
             <!-- 左侧：复选框、链接和复制按钮 -->
-            <div class="flex items-center">
+            <div class="flex items-center min-w-0">
               <input
                 type="checkbox"
                 :checked="selectedPastes.includes(paste.id)"
                 @click="handleMobileSelect(paste.id)"
-                class="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded cursor-pointer mr-2"
+                class="shrink-0 h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded cursor-pointer mr-2"
               />
               <RouterLink
-                class="cursor-pointer font-medium text-base hover:underline"
+                class="min-w-0 truncate cursor-pointer font-medium text-base hover:underline"
+                :title="paste.title || paste.remark || paste.slug"
                 :to="{ name: 'PasteView', params: { slug: paste.slug } }"
                 :class="isExpired(paste) ? 'text-red-600 dark:text-red-400' : 'text-primary-600 dark:text-primary-400'"
               >
                 {{ paste.title || paste.remark || paste.slug }}
               </RouterLink>
-              <button @click="emit('copy-link', paste.slug)" class="ml-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 relative" title="复制链接">
+              <button @click="emit('copy-link', paste.slug)" class="ml-2 shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 relative" title="复制链接">
                 <IconCopy class="h-4 w-4" />
                 <!-- 复制成功提示 -->
                 <span v-if="copiedTexts[paste.id]" class="absolute -top-8 left-1/2 transform -translate-x-1/2 px-2 py-1 text-xs text-white bg-green-500 rounded whitespace-nowrap">
@@ -39,13 +40,13 @@
                 </span>
               </button>
               <!-- 二维码按钮 -->
-              <button @click="emit('show-qrcode', paste.slug)" class="ml-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" title="显示二维码">
+              <button @click="emit('show-qrcode', paste.slug)" class="ml-2 shrink-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200" title="显示二维码">
                 <IconQrCode class="h-4 w-4" />
               </button>
             </div>
 
             <!-- 右侧：操作按钮组 -->
-            <div class="flex space-x-2">
+            <div class="flex shrink-0 justify-end space-x-2">
               <!-- 预览按钮 -->
               <button class="text-primary-600 hover:text-primary-900 dark:text-primary-400 dark:hover:text-primary-300 p-1" @click="emit('preview', paste)">
                 <IconEye class="h-5 w-5" />

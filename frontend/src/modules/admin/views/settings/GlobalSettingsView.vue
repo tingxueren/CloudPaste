@@ -186,7 +186,7 @@ const handleSaveSign = async () => {
         <!-- 卡片内容 -->
         <div class="p-5 space-y-4">
           <!-- 最大上传大小 -->
-          <div class="flex items-center justify-between gap-4">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div class="flex-1 min-w-0">
               <label class="block text-sm font-medium" :class="darkMode ? 'text-gray-200' : 'text-gray-700'">
                 {{ t("admin.global.uploadSettings.maxUploadSizeLabel") }}

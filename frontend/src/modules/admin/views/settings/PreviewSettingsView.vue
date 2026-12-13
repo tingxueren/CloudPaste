@@ -442,7 +442,7 @@
                     </div>
 
                     <div class="space-y-2">
-                      <div class="flex items-center justify-between">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="text-xs font-medium" :class="darkMode ? 'text-gray-300' : 'text-gray-600'">
                           {{ t("admin.preview.ruleProvidersLabel") }}<span v-if="isIframeRule(rule)" class="text-red-500 ml-1">*</span>
                         </span>
@@ -483,12 +483,12 @@
                         {{ t("admin.preview.ruleProvidersEmpty") }}
                       </div>
 
-                      <div v-for="(provider, providerIndex) in rule.providers" :key="provider.uid" class="grid grid-cols-1 md:grid-cols-6 gap-2">
+                      <div v-for="(provider, providerIndex) in rule.providers" :key="provider.uid" class="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] gap-2">
                         <input
                           v-model="provider.key"
                           type="text"
                           :placeholder="t('admin.preview.ruleProviderKeyPlaceholder')"
-                          class="rounded border px-2 py-1 text-sm md:col-span-2"
+                          class="min-w-0 rounded border px-2 py-1 text-sm"
                           :class="
                             darkMode
                               ? 'bg-gray-800 border-gray-600 text-white placeholder-gray-500'
@@ -499,7 +499,7 @@
                           v-model="provider.urlTemplate"
                           type="text"
                           :placeholder="t('admin.preview.ruleProviderUrlPlaceholder')"
-                          class="rounded border px-2 py-1 text-sm md:col-span-3"
+                          class="min-w-0 rounded border px-2 py-1 text-sm"
                           :class="
                             darkMode
                               ? 'bg-gray-800 border-gray-600 text-white placeholder-gray-500'
@@ -509,7 +509,7 @@
                         <button
                           type="button"
                           @click="removeProvider(ruleIndex, providerIndex)"
-                          class="text-xs px-2 py-1 rounded transition md:col-span-1"
+                          class="text-xs px-2 py-1 whitespace-nowrap rounded transition"
                           :class="
                             darkMode
                               ? 'bg-red-600/20 text-red-400 hover:bg-red-600/30'

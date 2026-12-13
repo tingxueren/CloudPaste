@@ -1,6 +1,6 @@
 <template>
-  <div class="fixed inset-0 z-[60] overflow-auto bg-black bg-opacity-50 flex items-center justify-center p-2 sm:p-4 pt-20 sm:pt-4">
-    <div class="relative bg-white dark:bg-gray-800 rounded-lg max-w-xs sm:max-w-md w-full mx-auto shadow-xl overflow-hidden max-h-[95vh] sm:max-h-[85vh]">
+  <div class="fixed inset-0 z-[60] overflow-auto bg-black bg-opacity-50 flex items-center justify-center safe-dialog">
+    <div class="relative bg-white dark:bg-gray-800 rounded-lg max-w-xs sm:max-w-md w-full mx-auto shadow-xl overflow-hidden flex flex-col max-h-[95vh] sm:max-h-[85vh]">
       <!-- 标题栏 -->
       <div class="px-4 sm:px-6 py-3 sm:py-4 border-b flex justify-between items-center" :class="darkMode ? 'border-gray-700' : 'border-gray-200'">
         <h3 class="text-base sm:text-lg font-medium" :class="darkMode ? 'text-white' : 'text-gray-900'">文件分享二维码</h3>
@@ -10,7 +10,7 @@
       </div>
 
       <!-- 二维码内容 -->
-      <div class="px-4 sm:px-6 py-3 sm:py-4 flex flex-col items-center overflow-y-auto" style="max-height: calc(95vh - 140px)">
+      <div class="px-4 sm:px-6 py-3 sm:py-4 flex flex-col items-center overflow-y-auto">
         <!-- 二维码 -->
         <div class="mb-6 p-4 bg-white rounded-lg">
           <img :src="qrCodeUrl" :alt="`QR Code for ${fileSlug}`" class="max-w-full h-auto" />

@@ -14,13 +14,13 @@
     <Transition name="slide-right">
       <div
         v-if="isOpen"
-        class="fixed top-0 right-0 z-[61] h-full w-80 max-w-[90vw] overflow-y-auto shadow-token-4"
+        class="mount-settings-drawer fixed top-0 right-0 z-[61] h-full w-80 max-w-[90vw] flex flex-col shadow-token-4"
         :class="darkMode ? 'bg-gray-800' : 'bg-white'"
         @click.stop
       >
         <!-- 头部 -->
         <div
-          class="sticky top-0 z-10 flex items-center justify-between px-4 py-3 border-b"
+          class="shrink-0 flex items-center justify-between px-4 py-3 border-b"
           :class="darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'"
         >
           <h3 class="text-base font-medium" :class="darkMode ? 'text-gray-100' : 'text-gray-900'">
@@ -36,7 +36,7 @@
         </div>
 
         <!-- 设置内容 -->
-        <div class="p-4 space-y-6">
+        <div class="min-h-0 overflow-y-auto overscroll-contain p-4 space-y-6">
           <!-- 视图模式 -->
           <SettingSection :title="t('mount.settings.viewMode')" :dark-mode="darkMode">
             <div class="flex gap-2">

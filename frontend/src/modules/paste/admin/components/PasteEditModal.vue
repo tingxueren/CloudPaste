@@ -174,16 +174,13 @@ const saveEdit = () => {
 <template>
   <!-- 编辑弹窗 - 仅在showEdit为true时显示 -->
   <div v-if="showEdit" class="fixed inset-0 z-[60] overflow-y-auto" aria-labelledby="edit-modal-title" role="dialog" aria-modal="true">
-    <div class="flex items-center justify-center min-h-screen pt-20 sm:pt-2 px-2 sm:px-4 pb-4 sm:pb-20 text-center sm:p-0">
+    <div class="safe-dialog h-full flex items-center justify-center text-center">
       <!-- 背景蒙层 - 点击时关闭弹窗 -->
       <div class="fixed inset-0 bg-gray-500 bg-opacity-75 dark:bg-gray-900 dark:bg-opacity-75 transition-opacity" aria-hidden="true" @click="closeEditModal"></div>
 
-      <!-- 使对话框居中的辅助元素 -->
-      <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
-
       <!-- 弹窗主体内容 -->
       <div
-        class="inline-block align-middle sm:align-middle bg-white dark:bg-gray-800 rounded-lg text-left overflow-hidden shadow-xl transform transition-all w-full max-w-sm sm:max-w-lg max-h-[95vh] sm:max-h-[85vh] my-1 sm:my-8"
+        class="flex flex-col bg-white dark:bg-gray-800 rounded-lg text-left overflow-hidden shadow-xl transform transition-all w-full max-w-sm sm:max-w-lg max-h-[95vh] sm:max-h-[85vh]"
         :class="darkMode ? 'dark' : ''"
       >
         <!-- 弹窗头部带关闭按钮 -->
@@ -200,7 +197,7 @@ const saveEdit = () => {
         </div>
 
         <!-- 弹窗内容区 - 带滚动条 -->
-        <div class="bg-white dark:bg-gray-800 px-3 sm:px-4 py-3 sm:py-4 overflow-y-auto" style="max-height: calc(95vh - 160px); min-height: 200px">
+        <div class="bg-white dark:bg-gray-800 px-3 sm:px-4 py-3 sm:py-4 overflow-y-auto">
           <!-- 修改表单 -->
           <form @submit.prevent="saveEdit" class="space-y-4">
             <!-- 标题 -->

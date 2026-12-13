@@ -308,6 +308,9 @@ html {
 .permission-warning a { color: var(--accent); }
 .permission-warning svg { flex-shrink: 0; }
 
+@media (min-width: 768px) and (max-width: 900px) {
+  .app-tabs svg { display: none; }
+}
 @media (max-width: 960px) {
   .compose-grid { grid-template-columns: minmax(0,1fr) 292px; gap: 16px; }
   .share-settings { padding: 18px; }
@@ -329,7 +332,7 @@ html {
     padding: 4px var(--gutter) env(safe-area-inset-bottom);
     gap: 0;
   }
-  .app-tabs a { flex: 1; flex-direction: column; gap: 4px; padding: 6px 0; font-size: 11px; min-height: 54px; }
+  .app-tabs a { flex: 1; min-width: 0; flex-direction: column; gap: 4px; padding: 6px 0; font-size: 11px; min-height: 54px; }
   .app-tabs a.is-active { background: transparent; }
   .app-tabs svg { height: 23px; width: 23px; }
   .bar-tools > :is(a,button), .editor-tools button { width: 40px; height: 42px; }
@@ -376,13 +379,41 @@ html {
 }
 @media (max-width: 374px) {
   .bar-inner { gap: 3px; }
+  .app-tabs { padding-inline: max(5px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  .app-tabs a { font-size: 10px; }
+  .workspace .share-options:not([open]) + .submit-section { grid-column: 1 / -1; }
+  .workspace .share-options:not([open]) { grid-column: 1 / -1; }
   .bar-tools > a { display: none; }
   .flight-landscape { right:-142px; }
   .paste-action { padding-inline: 5px; }
   .choice button { padding-inline: 8px; }
   .draft-note { display: none; }
 }
-.mount-floating { bottom: calc(var(--bar) + 16px); }
+/* Full-screen overlays can extend behind the system bars, their controls must remain reachable. */
+.safe-dialog {
+  --inset: clamp(8px, 2vw, 16px);
+  padding: max(var(--inset), var(--safe-top)) max(var(--inset), env(safe-area-inset-right))
+    max(var(--inset), env(safe-area-inset-bottom)) max(var(--inset), env(safe-area-inset-left));
+}
+.safe-dialog > :not(.fixed, .absolute) {
+  max-height: min(100%, 90dvh);
+  overflow-y: auto;
+}
+.safe-dialog > :not(.fixed, .absolute) > .overflow-y-auto { min-height: 0; overscroll-behavior: contain; }
+.mount-settings-drawer {
+  padding-top: var(--safe-top);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.mount-floating { bottom: calc(var(--bar) + 16px + var(--landscape-bottom, 0px)); }
+@media (orientation: landscape) {
+  .mount-explorer-container, .paste-view { padding-inline: max(24px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+  .manage-layout, .file-view-container { padding-inline: max(env(safe-area-inset-left), env(safe-area-inset-right)); }
+}
+@media (orientation: landscape) and (min-width: 768px) {
+  :root { --landscape-bottom: env(safe-area-inset-bottom); }
+  .app-container { padding-bottom: var(--landscape-bottom); }
+}
 .workspace .share-link-box { border-radius: 14px; background: var(--selected); color: var(--ink); border-color: var(--border); }
 .workspace .share-link-box > div > span { color: color-mix(in srgb, var(--ink) 40%, var(--muted)); }
 .workspace .share-link-box .link-text { color: var(--accent); }
@@ -413,7 +444,7 @@ html {
 }
 .manage-rail, .admin-main, .manage-shortcuts { top: calc(var(--header) + var(--safe-top)); }
 .manage-rail { bottom: 0; background: var(--panel); border-color: var(--border); }
-.manage-drawer { padding-block: var(--safe-top) env(safe-area-inset-bottom); }
+.manage-drawer { padding-block: var(--safe-top) env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); }
 .manage-layout nav :is(button, a) { border-radius: 11px; }
 .manage-layout nav .router-link-active { color: var(--accent); background: var(--selected); font-weight: 650; }
 .manage-layout nav .router-link-active svg { color: inherit; }
@@ -430,7 +461,7 @@ html {
 .login-view button[type=submit] { background-color: var(--action); color: var(--on-action); font-size: 16px; }
 .mount-explorer-container .header { align-items: center; border: none; }
 .mount-explorer-container .header h2 { font-size: 26px; }
-.mount-explorer-container .header button {
+.mount-explorer-container .header > .mount-header-actions > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -455,9 +486,8 @@ html {
 .file-actions .action-button.bg-blue-600 { background: var(--action); color: var(--on-action); }
 .file-actions .action-button.bg-red-600 { background: var(--panel); color: #e14758; border: 1px solid var(--border); }
 @media (max-width: 767px) {
-  .manage-shortcuts { display: flex; }
   .admin-surface h2 { font-size: 19px; }
-  .admin-surface button[role="switch"] { min-height: 40px; }
+  .admin-surface button[role="switch"]:not(.h-6) { min-height: 40px; }
   .file-actions .action-button { padding-inline: 11px; flex: auto; }
   .private-preview { padding: 12px; }
   .private-preview h1 { font-size: 17px; }

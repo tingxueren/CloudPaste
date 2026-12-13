@@ -253,13 +253,13 @@ const handleClearAnnouncementContent = () => {
         <!-- 卡片内容 -->
         <div class="p-5 space-y-4">
           <!-- 站点标题 -->
-          <div class="flex items-center justify-between gap-4">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div class="flex-1 min-w-0">
               <label class="block text-sm font-medium" :class="darkMode ? 'text-gray-200' : 'text-gray-700'">
                 {{ t("admin.site.siteTitle.label") }}
               </label>
             </div>
-            <div class="flex-shrink-0 w-64">
+            <div class="w-full sm:w-64 sm:flex-shrink-0">
               <input
                 type="text"
                 v-model="siteSettings.site_title"
