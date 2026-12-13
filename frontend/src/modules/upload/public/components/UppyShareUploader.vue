@@ -11,6 +11,7 @@
         :paste-hint-suffix="t('file.pasteHint')"
         :max-file-size-hint="maxUploadBytes ? t('file.dragDropHint', { size: formatMaxFileSize() }) : ''"
       />
+      <button v-if="needsCheck" type="button" :disabled="checking" class="btn-primary" @click="retryCheck">{{ t("common.retry") }}</button>
       <p v-if="errorMessage" class="mb-3 break-words text-sm text-red-600 dark:text-red-400" role="alert">{{ errorMessage }}</p>
       <details class="upload-options">
         <summary>
@@ -107,6 +108,7 @@
 </template>
 
 <script setup>
+import { phase } from "@/utils/localTiming.js";
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
 import ShareSettings from "@/components/common/ShareSettings.vue";
@@ -143,6 +145,7 @@ import { validateUrlInfo, fetchUrlContent } from "@/api/services/urlUploadServic
 
 // 组件属性
 const props = defineProps({
+  revalidate: { type: Function, required: true },
   sizeLimit: { type: Promise, required: true },
   darkMode: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
@@ -303,11 +306,46 @@ watch(currentStorageConfig, (config) => {
 const isSlugValid = computed(() => !formData.slug || !slugError.value);
 const isMaxViewsValid = computed(() => Number(formData.max_views) >= 0);
 const isMultiFileUpload = computed(() => fileCount.value > 1);
+const checking = ref(false);
+const needsCheck = ref(false);
+async function checkLimit() {
+  checking.value = true;
+  const previous = currentStorageConfig.value;
+  try {
+    const limit = await props.revalidate();
+    await nextTick();
+    if (disposed) return false;
+    if (!limit || !currentStorageConfig.value) throw new Error(t("file.checksFailed"));
+    maxFileSizeMB.value = limit;
+    const uppy = uppyInstance.value;
+    if (!uppy) throw new Error(t("file.checksFailed"));
+    uppy.setOptions({ restrictions: { ...uppy.opts.restrictions, maxFileSize: maxUploadBytes.value } });
+    needsCheck.value = false;
+    if (previous && (previous.id !== currentStorageConfig.value.id || previous.storage_type !== currentStorageConfig.value.storage_type)) {
+      errorMessage.value = t("file.messages.noStorageConfig");
+      return false;
+    }
+    return true;
+  } catch {
+    needsCheck.value = true;
+    errorMessage.value = t("file.checksFailed");
+    return false;
+  } finally {
+    checking.value = false;
+  }
+}
+
+async function retryCheck() {
+  if (!checking.value && await checkLimit()) errorMessage.value = "";
+}
+
 const canStartUpload = computed(() => {
   const basic =
     fileCount.value > 0 &&
     !isUploading.value &&
-    !!formData.storage_config_id &&
+    !needsCheck.value && !checking.value &&
+    !!currentStorageConfig.value &&
+    !props.loading &&
     isSlugValid.value &&
     isMaxViewsValid.value;
   if (!basic) return false;
@@ -334,17 +372,20 @@ const {
   isDirectMode: () => uploadMode.value === "stream",
 });
 
-// 加载最大上传大小
-const loadMaxUploadSize = async () => {
-  try {
-    const size = await props.sizeLimit;
-    if (size) {
-      maxFileSizeMB.value = size;
-    }
-  } catch (error) {
-    log.warn("[UppyShareUploader] 获取最大上传大小失败", error);
+let queueReady = phase("upload.queue");
+let buttonReady = phase("upload.enabled");
+watch(fileCount, (count) => {
+  if (count && queueReady) {
+    queueReady();
+    queueReady = null;
   }
-};
+}, { flush: "post" });
+watch(canStartUpload, (ready) => {
+  if (ready && buttonReady) {
+    buttonReady();
+    buttonReady = null;
+  }
+}, { flush: "post" });
 
 /**
  * 获取Dashboard插件配置
@@ -409,6 +450,7 @@ const setupUppy = async ({ preserveFiles = false } = {}) => {
       maxFileSize: maxUploadBytes.value,
     });
 
+    if (disposed) return;
     pluginManager = createUppyPluginManager(uppyInstance.value, locale.value);
     mediaPlugins.value = pluginManager.getPluginList();
 
@@ -572,11 +614,13 @@ const resetShareCaches = () => {
 /**
  * 开始上传
  */
+let uploadAttempt = 0;
 const startUpload = async () => {
   if (!uppyInstance.value || !canStartUpload.value || isUploading.value) {
     return;
   }
 
+  const run = ++uploadAttempt;
   // 多文件上传时强制禁用自定义后缀
   if (isMultiFileUpload.value && formData.slug) {
     handleSlugInput('');
@@ -600,6 +644,12 @@ const startUpload = async () => {
     resetBackendProgressTracking();
     errorMessage.value = "";
     isUploading.value = true;
+    const mode = uploadMode.value;
+    if (!(await checkLimit()) || run !== uploadAttempt || disposed || !isUploading.value) return;
+    if (uploadMode.value !== mode || navigator.onLine === false) throw new Error(t("file.checksFailed"));
+    if (uppyInstance.value.getFiles().some((file) => !file.progress?.uploadComplete && file.size > maxUploadBytes.value)) {
+      throw new Error(t("file.maxSizeExceeded", { size: formatMaxFileSize() }));
+    }
 
     disposeShareSession();
     emit("share-results", []);
@@ -676,13 +726,16 @@ const startUpload = async () => {
 
     await session.start();
   } catch (error) {
+    if (run !== uploadAttempt || disposed) return;
     log.error("[UppyShareUploader] 上传失败", error);
     errorMessage.value = error.message || t("file.messages.uploadFailed");
     emit("upload-error", error);
     disposeShareSession();
   } finally {
-    resetBackendProgressTracking();
-    isUploading.value = false;
+    if (run === uploadAttempt && !disposed) {
+      resetBackendProgressTracking();
+      isUploading.value = false;
+    }
   }
 };
 
@@ -691,6 +744,7 @@ const startUpload = async () => {
  */
 const cancelUpload = () => {
   if (!isUploading.value && !activeShareSession.value) return;
+  uploadAttempt++;
   try {
     activeShareSession.value?.cancel?.();
   } catch {}
@@ -746,8 +800,9 @@ defineExpose({ addLocalFiles });
 let disposed = false;
 onMounted(async () => {
   await nextTick();
-  await loadMaxUploadSize();
-  if (disposed) return;
+  const limit = await props.sizeLimit;
+  if (disposed || !limit) return;
+  maxFileSizeMB.value = limit;
   await setupUppy();
 });
 

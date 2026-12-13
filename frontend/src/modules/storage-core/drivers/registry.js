@@ -67,10 +67,6 @@ export function resolveDriverByConfigId(configId) {
   }
 
   const cacheKey = buildCacheKey(configId);
-  if (driverCache.has(cacheKey)) {
-    return driverCache.get(cacheKey);
-  }
-
   const store = useStorageConfigsStore();
   const config = store.getConfigById(Number(configId)) || store.getConfigById(configId);
 
@@ -81,7 +77,10 @@ export function resolveDriverByConfigId(configId) {
     });
   }
 
+  // A new session or a config refresh may reuse the same numeric id.
+  const cached = driverCache.get(cacheKey);
+  if (cached?.config === config) return cached.driver;
   const driver = resolveDriverByType(config.storage_type || DRIVER_TYPES.S3, config);
-  driverCache.set(cacheKey, driver);
+  driverCache.set(cacheKey, { config, driver });
   return driver;
 }

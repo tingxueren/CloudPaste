@@ -179,7 +179,7 @@
 import { computed, h } from "vue";
 import AdminTable from "@/components/common/AdminTable.vue";
 import VisibilitySwitch from "@/components/common/VisibilitySwitch.vue";
-import { getDisplayName } from "@/utils/fileTypes.js";
+import { getDisplayName } from "@/utils/fileIconTypes.js";
 import { IconCopy, IconDelete, IconEye, IconLink, IconLockClosed, IconQrCode, IconRename } from "@/components/icons";
 
 // 导入统一的工具函数（数值模型）

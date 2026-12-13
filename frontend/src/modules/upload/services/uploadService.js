@@ -24,7 +24,7 @@ export function useUploadService() {
 
   /**
    * 获取系统配置的最大上传大小（单位：MB）
-   * 由 API 层负责处理默认值与错误日志，这里直接透传结果
+   * 无法确认上限时交给上传页提示重试
    */
   const getMaxUploadSize = async () => {
     return api.file.getMaxUploadSize();

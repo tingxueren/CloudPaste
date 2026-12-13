@@ -25,10 +25,17 @@
             {{ t('file.selectFiles') }}
             <input type="file" multiple class="sr-only" @change="selectLocalFiles" />
           </label>
-          <p v-if="pendingFiles.length" role="status">{{ t('file.selectedFiles', { count: pendingFiles.length }) }}</p>
+          <p v-if="checkFailed" role="alert">
+            {{ t("file.checksFailed") }}
+            <button type="button" class="btn-primary" @click="prepareUpload">{{ t("common.retry") }}</button>
+          </p>
+          <p v-else-if="pendingFiles.length" role="status">{{ t('file.selectedFiles', { count: pendingFiles.length }) }}</p>
         </div>
         <UppyShareUploader
+          v-if="sizeLimit && !checkFailed"
+          :key="attempt"
           ref="uploader"
+          :revalidate="revalidate"
           :size-limit="sizeLimit"
           :dark-mode="darkMode"
           :loading="storageConfigsStore.isLoading"
@@ -105,7 +112,9 @@
 </template>
 
 <script setup>
+import { phase, timed } from "@/utils/localTiming.js";
 import { ref, shallowRef, computed, watch, nextTick, defineAsyncComponent } from "vue";
+import { useEventListener } from "@vueuse/core";
 import { IconClock } from "@/components/icons";
 import { storeToRefs } from "pinia";
 const UppyShareUploader = defineAsyncComponent(() => import("@/modules/upload/public/components/UppyShareUploader.vue"));
@@ -150,7 +159,47 @@ const currentShareLink = ref("");
 
 // 从Store获取权限状态的计算属性（文件上传 = FILE_SHARE）
 const hasPermission = computed(() => hasFileSharePermission.value);
-const sizeLimit = computed(() => hasPermission.value ? getMaxUploadSize() : null);
+const sizeLimit = shallowRef(null);
+const attempt = ref(0);
+const checkFailed = ref(false);
+let listRequest = 0;
+let selected;
+let verified = null;
+let validation = 0;
+useEventListener(window, "offline", () => { verified = null; });
+useEventListener(document, "visibilitychange", () => { verified = null; });
+
+async function validateUpload() {
+  verified = null;
+  const request = ++validation;
+  const session = storageConfigsStore.sessionRevision;
+  if (navigator.onLine === false || !hasPermission.value) throw new Error(t("file.checksFailed"));
+  const [limit, configs] = await Promise.all([getMaxUploadSize(), storageConfigsStore.refreshConfigs()]);
+  if (request !== validation || session !== storageConfigsStore.sessionRevision || !hasPermission.value || !configs.length || navigator.onLine === false) {
+    throw new Error(t("file.checksFailed"));
+  }
+  verified = { session, limit, at: Date.now(), loadedAt: storageConfigsStore.lastLoadedAt };
+  return limit;
+}
+
+function prepareUpload() {
+  const current = ++attempt.value;
+  checkFailed.value = false;
+  sizeLimit.value = timed("upload.settings", validateUpload).catch(() => {
+    if (current === attempt.value) checkFailed.value = true;
+    return null;
+  });
+}
+
+async function revalidate() {
+  if (navigator.onLine === false || !hasPermission.value) throw new Error(t("file.checksFailed"));
+  const age = verified ? Date.now() - verified.at : Infinity;
+  if (age >= 0 && age < 15000 && verified.session === storageConfigsStore.sessionRevision &&
+      verified.loadedAt && verified.loadedAt === storageConfigsStore.lastLoadedAt && storageConfigsStore.configs.length) {
+    return verified.limit;
+  }
+  return validateUpload();
+}
 const uploader = shallowRef(null);
 const pendingFiles = shallowRef([]);
 const pickerReady = ref(false);
@@ -159,21 +208,37 @@ function selectLocalFiles(event) {
   const files = Array.from(event.target.files);
   event.target.value = '';
   if (!hasPermission.value) return;
-  if (pickerReady.value) uploader.value?.addLocalFiles(files);
-  else pendingFiles.value = [...pendingFiles.value, ...files];
+  selected = phase("upload.selection");
+  if (pickerReady.value) {
+    uploader.value?.addLocalFiles(files);
+    selected?.();
+    selected = null;
+  } else pendingFiles.value = [...pendingFiles.value, ...files];
 }
 
 function onUploaderReady() {
   if (!hasPermission.value || !uploader.value) return;
   pickerReady.value = true;
   uploader.value.addLocalFiles(pendingFiles.value);
+  selected?.();
+  selected = null;
   pendingFiles.value = [];
 }
 
-watch(hasPermission, (allowed) => {
-  if (allowed) return;
+watch([hasPermission, () => storageConfigsStore.sessionRevision], ([allowed]) => {
+  attempt.value++;
+  listRequest++;
+  validation++;
+  selected = null;
+  sizeLimit.value = null;
+  verified = null;
+  checkFailed.value = false;
   pendingFiles.value = [];
   pickerReady.value = false;
+  files.value = [];
+  shareResults.value = [];
+  closeShareQRCode();
+  if (allowed) handlePermissionChange(true);
 });
 const canLoadRecentFiles = computed(() => hasFileManagePermission.value);
 
@@ -190,34 +255,10 @@ const navigateToAdmin = () => {
 };
 
 // 权限变化处理 - 当权限状态改变时执行相应的业务逻辑
-const handlePermissionChange = async (hasPermissionValue) => {
-  if (hasPermissionValue) {
-    const tasks = [loadStorageConfigs({ force: true })];
-    if (canLoadRecentFiles.value) {
-      tasks.push(loadFiles());
-    } else {
-      files.value = [];
-    }
-    await Promise.all(tasks);
-  } else {
-    files.value = [];
-    shareResults.value = [];
-  }
-};
-
-// 加载存储配置（默认抓取前100个即可覆盖常见场景）
-const loadStorageConfigs = async (options = {}) => {
-  if (!hasPermission.value) return;
-
-  try {
-    if (options.force) {
-      await storageConfigsStore.refreshConfigs();
-    } else {
-      await storageConfigsStore.loadConfigs();
-    }
-  } catch (error) {
-    log.error("加载存储配置失败:", error);
-  }
+const handlePermissionChange = (allowed) => {
+  if (!allowed || !hasPermission.value || sizeLimit.value) return;
+  prepareUpload();
+  if (canLoadRecentFiles.value) loadFiles();
 };
 
 // 加载已上传文件列表
@@ -227,15 +268,18 @@ const loadFiles = async () => {
     return;
   }
 
+  const request = ++listRequest;
   loadingFiles.value = true;
   try {
-    const list = await getRecentFiles(5);
+    const list = await timed("upload.recent", () => getRecentFiles(3));
+    if (request !== listRequest) return;
     files.value = list;
   } catch (error) {
+    if (request !== listRequest) return;
     log.error("加载文件列表失败:", error);
     showError(`${t("file.messages.getFileDetailFailed")}: ${error.message || t("file.messages.unknownError")}`);
   } finally {
-    loadingFiles.value = false;
+    if (request === listRequest) loadingFiles.value = false;
   }
 };
 

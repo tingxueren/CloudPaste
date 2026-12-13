@@ -5,12 +5,7 @@ import App from "./App.vue";
 import api, { getEnvironmentInfo } from "./api";
 import i18n from "./i18n";
 import router from "./router";
-import MasonryWall from "@yeger/vue-masonry-wall";
 import { createLogger } from "@/utils/logger.js";
-
-// 导入vue3-context-menu
-import "@imengyu/vue3-context-menu/lib/vue3-context-menu.css";
-import ContextMenu from "@imengyu/vue3-context-menu";
 
 // 导入 Notivue（全局提示 / Toast）
 import { createNotivue } from "notivue";
@@ -94,12 +89,6 @@ app.use(i18n);
 
 // 挂载路由 - 在i18n之后挂载
 app.use(router);
-
-// 挂载MasonryWall组件 - 全局注册瀑布流组件
-app.use(MasonryWall);
-
-// 挂载vue3-context-menu - 全局注册上下文菜单组件
-app.use(ContextMenu);
 
 // 挂载 Notivue - 全局提示系统（右上角）
 app.use(

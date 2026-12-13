@@ -1,3 +1,4 @@
+import { timed } from "@/utils/localTiming.js";
 import { createCapabilities, STORAGE_STRATEGIES } from "../types.js";
 import AwsS3 from "@uppy/aws-s3";
 import { StorageAdapter } from "@/modules/storage-core/uppy/StorageAdapter.js";
@@ -216,13 +217,13 @@ export class S3Driver {
           path: meta.path ?? basePayload.path,
         };
 
-        const presign = await api.file.getUploadPresignedUrl({
+        const presign = await timed("upload.presign", () => api.file.getUploadPresignedUrl({
           storage_config_id: merged.storage_config_id,
           filename: fileName,
           mimetype: file.type || "application/octet-stream",
           path: merged.path,
           size: file.size,
-        });
+        }), file.size);
 
         if (!presign?.success || !presign?.data) {
           throw new Error(presign?.message || "获取预签名URL失败");
@@ -252,7 +253,7 @@ export class S3Driver {
         };
       },
       // 使用 XMLHttpRequest 避免 CORS 问题
-      uploadPartBytes: adapter.uploadSingleFile.bind(adapter),
+      uploadPartBytes: (...args) => timed("upload.put", () => adapter.uploadSingleFile(...args)),
     });
 
     const plugin = uppy.getPlugin(pluginId);
@@ -261,7 +262,7 @@ export class S3Driver {
     const commitFile = async (file) => {
       const meta = file?.meta || {};
       try {
-        const commitRes = await api.file.completeFileUpload({
+        const commitRes = await timed("upload.register", () => api.file.completeFileUpload({
           key: meta.key,
           storage_config_id: meta.storage_config_id,
           filename:
@@ -281,7 +282,7 @@ export class S3Driver {
           use_proxy: basePayload.use_proxy,
           original_filename: basePayload.original_filename ?? false,
           path: meta.path,
-        });
+        }), file.size);
         if (disposed || !uppy.getFile(file.id)) return;
         if (!commitRes?.data?.slug || commitRes.success === false) throw new Error(commitRes?.message || "未能保存分享记录");
         const shareRecord = commitRes.data;

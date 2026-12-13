@@ -269,21 +269,22 @@ const { t } = useI18n();
 const fileshareService = useFileshareService();
 const route = useRoute();
 import { formatFileSize, getIconType } from "@/utils/fileTypes.js";
-import { resolvePreviewSelection, PREVIEW_KEYS } from "@/composables/index.js";
+import { resolvePreviewSelection, PREVIEW_KEYS } from "@/composables/file-preview/previewRegistry.js";
 import { formatDateTime } from "@/utils/timeUtils.js";
 import { copyToClipboard as clipboardCopy } from "@/utils/clipboard";
 
 //导入预览组件
+import { lazyPreview } from "./lazyPreview.js";
 import ImagePreview from "./previews/ImagePreview.vue";
-import VideoPreview from "./previews/VideoPreview.vue";
-import AudioPreview from "./previews/AudioPreview.vue";
-import PdfPreview from "./previews/PdfPreview.vue";
-import EpubPreview from "./previews/EpubPreview.vue";
-import TextPreview from "./previews/TextPreview.vue";
-import OfficeSharePreview from "./previews/OfficeSharePreview.vue";
+const VideoPreview = lazyPreview("VideoPreview", () => import("./previews/VideoPreview.vue"));
+const AudioPreview = lazyPreview("AudioPreview", () => import("./previews/AudioPreview.vue"));
+const PdfPreview = lazyPreview("PdfPreview", () => import("./previews/PdfPreview.vue"));
+const EpubPreview = lazyPreview("EpubPreview", () => import("./previews/EpubPreview.vue"));
+const TextPreview = lazyPreview("TextPreview", () => import("./previews/TextPreview.vue"));
+const OfficeSharePreview = lazyPreview("OfficeSharePreview", () => import("./previews/OfficeSharePreview.vue"));
 import GenericPreview from "./previews/GenericPreview.vue";
-import IframePreview from "@/components/common/IframePreview.vue";
-import MapEmbed from "@/components/common/MapEmbed.vue";
+const IframePreview = lazyPreview("IframePreview", () => import("@/components/common/IframePreview.vue"));
+const MapEmbed = lazyPreview("MapEmbed", () => import("@/components/common/MapEmbed.vue"));
 import PreviewProviderHeader from "@/components/common/preview/PreviewProviderHeader.vue";
 
 const props = defineProps({

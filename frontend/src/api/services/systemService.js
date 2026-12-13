@@ -60,16 +60,12 @@ export function refreshStorageUsageSnapshots(options = {}) {
  * @returns {Promise<number>} 最大上传大小(MB)
  */
 export async function getMaxUploadSize() {
-  try {
-    const response = await get("system/max-upload-size");
-    if (response && response.data && response.data.max_upload_size) {
-      return response.data.max_upload_size;
-    }
-    return 100; // 默认值
-  } catch (error) {
-    log.error("获取最大上传大小失败:", error);
-    return 100; // 出错时返回默认值
+  const response = await get("system/max-upload-size");
+  const limit = Number(response?.data?.max_upload_size);
+  if (response?.success === false || !Number.isFinite(limit) || limit <= 0) {
+    throw new Error("Invalid upload limit");
   }
+  return limit;
 }
 
 /**

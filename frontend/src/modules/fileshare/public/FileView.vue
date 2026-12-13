@@ -77,7 +77,9 @@ const { showError, showSuccess } = useGlobalMessage();
 
 // 导入子组件
 import PrivateFilePreview from "./components/PrivateFilePreview.vue";
-import FileViewInfo from "@/modules/fileshare/public/components/FileViewInfo.vue";
+import { lazyPreview } from "./components/lazyPreview.js";
+import { timed } from "@/utils/localTiming.js";
+const FileViewInfo = lazyPreview("FileViewInfo", () => import("./components/FileViewInfo.vue"));
 import FileViewPassword from "@/modules/fileshare/public/components/FileViewPassword.vue";
 import FileViewActions from "@/modules/fileshare/public/components/FileViewActions.vue";
 import FileEditModal from "@/components/file/FileEditModal.vue";
@@ -166,7 +168,7 @@ const loadFileInfo = async (force = false) => {
     }
 
     // force=true 时跳过缓存，确保拿到最新数据
-    const data = await fileShareStore.fetchBySlug(fileSlug, { useCache: false });
+    const data = await timed("file.metadata", () => fileShareStore.fetchBySlug(fileSlug, { useCache: false }));
 
     fileInfo.value = {
       ...data,

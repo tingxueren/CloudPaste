@@ -3,7 +3,7 @@
  * 提供根据文件类型返回相应SVG图标的功能
  */
 
-import { getIconType, getExtension } from "./fileTypes.js";
+import { getIconType, getExtension } from "./fileIconTypes.js";
 
 // 文件类型图标映射
 const fileIconsMap = {

@@ -16,7 +16,7 @@
       @navigate-to-admin="navigateToAdmin"
     />
     <div class="compose-grid">
-      <section class="composer surface" :class="{ 'show-formatting': showFormatting }" @keydown.exact.ctrl.enter.prevent="submitShortcut" @keydown.exact.meta.enter.prevent="submitShortcut">
+      <section class="composer surface" @input.capture.once="firstInput?.()" :class="{ 'show-formatting': showFormatting }" @keydown.exact.ctrl.enter.prevent="submitShortcut" @keydown.exact.meta.enter.prevent="submitShortcut">
         <div class="composer-top">
           <div class="choice">
             <button type="button" :aria-pressed="isPlainTextMode" @click="!isPlainTextMode && toggleEditorMode()">{{ t('workspace.plain') }}</button>
@@ -99,11 +99,13 @@
 </template>
 
 <script setup>
+import { phase } from "@/utils/localTiming.js";
+const firstInput = phase("editor.input", 0);
 import { ref, computed, onBeforeUnmount, nextTick } from "vue";
 import { useEventListener, useLocalStorage, useTimeoutFn } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { useAuthStore } from "@/stores/authStore";
-import { usePasteService } from "@/modules/paste";
+import { usePasteService } from "@/modules/paste/services/pasteService.js";
 import { useGlobalMessage } from "@/composables/core/useGlobalMessage.js";
 import { createLogger } from "@/utils/logger.js";
 

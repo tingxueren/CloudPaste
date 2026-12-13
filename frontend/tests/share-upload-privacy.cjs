@@ -35,6 +35,7 @@ async function verify(browser, width, mode) {
     if (url.origin !== origin) return route.abort();
     if (path === "/config.js") return route.fulfill({ contentType: "application/javascript", body: "window.appConfig={backendUrl:location.origin}" });
     if (!path.startsWith("/api/")) return route.continue();
+    if (path === "/api/system/max-upload-size") return ok({ max_upload_size: 100 });
     if (path === "/api/storage") return ok([storage]);
     if (path === "/api/files") return ok({ files: [], pagination: { total: 0, offset: 0, limit: 20 } });
     if (path.includes("settings")) return ok([]);

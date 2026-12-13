@@ -4,7 +4,8 @@
  */
 
 import { defineStore } from "pinia";
-import { ref, computed } from "vue";
+import { useAuthStore } from "./authStore.js";
+import { ref, computed, watch } from "vue";
 import { api } from "@/api";
 import { createLogger } from "@/utils/logger.js";
 
@@ -20,6 +21,20 @@ export const useStorageConfigsStore = defineStore("storageConfigs", () => {
   const error = ref(null);
 
   let inflightPromise = null;
+  const auth = useAuthStore();
+  const sessionRevision = ref(0);
+  watch(
+    () => [auth.authType, auth.adminToken, auth.apiKey, auth.apiKeyPermissions, auth.isAuthenticated],
+    () => {
+      sessionRevision.value++;
+      inflightPromise = null;
+      configs.value = [];
+      lastLoadedAt.value = 0;
+      error.value = null;
+      isLoading.value = false;
+    },
+    { flush: "sync" }
+  );
 
   // 存储类型元数据：以 /api/storage-types 为唯一真相
   const storageTypesMeta = ref([]);
@@ -102,7 +117,7 @@ export const useStorageConfigsStore = defineStore("storageConfigs", () => {
 
   const shouldReuseCache = (force) => {
     if (force) return false;
-    return hasFreshCache.value;
+    return configs.value.length > 0 && Date.now() - lastLoadedAt.value < CACHE_TTL;
   };
 
   const loadConfigs = async ({ force = false, limit = FETCH_LIMIT } = {}) => {
@@ -117,19 +132,25 @@ export const useStorageConfigsStore = defineStore("storageConfigs", () => {
     isLoading.value = true;
     error.value = null;
 
+    const revision = sessionRevision.value;
     inflightPromise = api.storage
       .getStorageConfigs({ limit })
       .then((response) => {
+        if (revision !== sessionRevision.value) return [];
         const normalized = normalizeResponse(response);
         replaceConfigs(normalized);
         return configs.value;
       })
       .catch((err) => {
+        if (revision !== sessionRevision.value) return [];
+        lastLoadedAt.value = 0;
+        configs.value = [];
         log.error("加载存储配置失败", err);
         error.value = err;
         throw err;
       })
       .finally(() => {
+        if (revision !== sessionRevision.value) return;
         isLoading.value = false;
         inflightPromise = null;
       });
@@ -243,6 +264,7 @@ export const useStorageConfigsStore = defineStore("storageConfigs", () => {
   return {
     // 状态
     configs,
+    sessionRevision,
     sortedConfigs,
     publicConfigs,
     isLoading,

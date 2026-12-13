@@ -1,9 +1,12 @@
+import { timed } from "@/utils/localTiming.js";
 /**
  * Vue Router 配置
  */
 
 import { createRouter, createWebHistory } from "vue-router";
 import OfflineFallback from "../components/OfflineFallback.vue";
+// Keep the native picker in the entry chunk. Uppy and recent files stay lazy.
+import UploadView from "../modules/upload/public/UploadView.vue";
 import HomeView from "../modules/paste/editor/MarkdownEditorView.vue";
 import { showPageUnavailableToast } from "../pwa/offlineToast.js";
 import { useAuthStore } from "@/stores/authStore.js";
@@ -43,7 +46,6 @@ const createOfflineAwareImport = (importFn, componentName = "页面") => {
     });
 };
 
-const UploadView = createOfflineAwareImport(() => import("../modules/upload/public/UploadView.vue"), "文件上传页面");
 const PasteView = createOfflineAwareImport(() => import("../modules/paste/public/PasteView.vue"), "文本分享页面");
 const FileView = createOfflineAwareImport(() => import("../modules/fileshare/public/FileView.vue"), "文件预览页面");
 const MountExplorerView = createOfflineAwareImport(() => import("../modules/fs/MountExplorerView.vue"), "挂载浏览器");
@@ -462,10 +464,10 @@ router.beforeEach(async (to, from, next) => {
     const authStore = useAuthStore();
     const siteConfigStore = useSiteConfigStore();
 
-    await Promise.all([
+    await timed("navigation.guard", () => Promise.all([
       authStore.initialize().then(() => authStore.maybeAutoGuestLogin()),
       siteConfigStore.initialize(),
-    ]);
+    ]));
 
     // 如果需要认证且认证状态需要重新验证，则进行验证
     if (to.meta.requiresAuth && authStore.needsRevalidation) {
