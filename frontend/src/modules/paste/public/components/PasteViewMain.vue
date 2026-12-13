@@ -583,15 +583,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="paste-view max-w-6xl mx-auto px-3 sm:px-6 flex-1 flex flex-col pt-6 sm:pt-8">
-    <div class="mb-6">
-      <!-- 将原来的大标题替换为更简洁的面包屑样式导航 -->
-      <div class="py-3 text-sm text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700 mb-4">
-        <a href="/" class="hover:text-primary-600 dark:hover:text-primary-400">首页</a>
-        <span class="mx-2">/</span>
-        <span class="text-gray-700 dark:text-gray-300">文本分享</span>
-      </div>
-
+  <div class="paste-view w-full max-w-6xl mx-auto px-3 sm:px-6 flex-1 flex flex-col">
+    <div class="mb-4">
       <!-- 标题与可见性信息 - 仅在非密码保护状态下显示 -->
       <div v-if="paste && !needPassword" class="mb-3">
         <div class="flex items-center flex-wrap gap-2">

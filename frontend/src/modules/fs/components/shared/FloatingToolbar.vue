@@ -2,7 +2,7 @@
   <!-- Speed Dial 浮动工具栏 - Glassmorphism 风格 -->
   <Teleport to="body">
     <div
-      class="fixed z-50 right-4 bottom-4 group"
+      class="fixed z-50 right-4 mount-floating group"
       @mouseenter="handleMouseEnter"
       @mouseleave="handleMouseLeave"
     >

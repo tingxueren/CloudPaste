@@ -5,7 +5,7 @@
       <button
         v-if="isVisible"
         @click="scrollToTop"
-        class="fixed bottom-4 right-16 z-40 p-2.5 rounded-full shadow-lg transition-all duration-200"
+        class="fixed mount-floating right-16 z-40 p-2.5 rounded-full shadow-lg transition-all duration-200"
         :class="darkMode 
           ? 'bg-gray-700 hover:bg-gray-600 text-gray-300 hover:text-gray-100' 
           : 'bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-900 border border-gray-200'"

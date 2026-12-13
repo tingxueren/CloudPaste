@@ -1,23 +1,12 @@
 <template>
-  <div class="editor-container mx-auto px-3 sm:px-6 flex-1 flex flex-col pt-6 sm:pt-8 w-full max-w-full sm:max-w-6xl">
-    <!-- 隐藏的文件输入控件 -->
-    <input type="file" ref="markdownImporter" accept=".md,.markdown,.mdown,.mkd" style="display: none" @change="importMarkdownFile" />
-
-    <!-- 页面标题和模式切换 -->
-    <div class="header mb-4 border-b pb-2" :class="darkMode ? 'border-gray-700' : 'border-gray-200'">
-      <div class="flex justify-between items-center">
-        <h2 class="text-xl font-semibold">{{ $t("markdown.title") }}</h2>
-        <button
-          class="px-2 py-1 text-sm rounded transition-colors"
-          :class="darkMode ? 'bg-gray-700 hover:bg-gray-600 text-gray-200' : 'bg-gray-100 hover:bg-gray-200 text-gray-700'"
-          @click="toggleEditorMode"
-        >
-          {{ isPlainTextMode ? $t("markdown.switchToMarkdown") : $t("markdown.switchToPlainText") }}
-        </button>
-      </div>
+  <div class="editor-container workspace">
+    <input type="file" ref="markdownImporter" accept=".txt,.md,.markdown,.mdown,.mkd" hidden @change="importMarkdownFile" />
+    <div class="workspace-heading">
+      <h2>{{ t("workspace.text") }}</h2>
+      <router-link v-if="authStore.hasTextManagePermission" to="/admin/text-management" class="history-link">
+        <IconClock />{{ t("workspace.myText") }}
+      </router-link>
     </div>
-
-    <!-- 权限管理组件 -->
     <PermissionManager
       :dark-mode="darkMode"
       permission-type="text"
@@ -26,14 +15,27 @@
       @permission-change="handlePermissionChange"
       @navigate-to-admin="navigateToAdmin"
     />
-
-    <!-- 编辑器组件 -->
-    <div class="editor-wrapper">
-      <div class="flex flex-col md:flex-row gap-4">
+    <div class="compose-grid">
+      <section class="composer surface" :class="{ 'show-formatting': showFormatting }" @keydown.exact.ctrl.enter.prevent="submitShortcut" @keydown.exact.meta.enter.prevent="submitShortcut">
+        <div class="composer-top">
+          <div class="choice">
+            <button type="button" :aria-pressed="isPlainTextMode" @click="!isPlainTextMode && toggleEditorMode()">{{ t('workspace.plain') }}</button>
+            <button type="button" :aria-pressed="!isPlainTextMode" @click="isPlainTextMode && toggleEditorMode()">Markdown</button>
+          </div>
+          <button v-if="isPlainTextMode" type="button" class="paste-action" @click="pasteClipboard">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="8" y="2" width="8" height="5" rx="2"/><path d="M7 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 12h8m-8 5h5"/></svg>
+            {{ t('workspace.paste') }}
+          </button>
+          <button v-else class="format-toggle md:hidden" type="button" :aria-expanded="showFormatting" @click="showFormatting = !showFormatting">
+            {{ t("workspace.format") }} <IconChevronDown />
+          </button>
+        </div>
+        <input v-model="draftTitle" class="draft-title" :aria-label="t('markdown.form.title')" :placeholder="t('workspace.title')" />
         <VditorUnified
           ref="editorRef"
           :dark-mode="darkMode"
           :is-plain-text-mode="isPlainTextMode"
+          :placeholder="isPlainTextMode ? t('workspace.placeholder') : t('markdown.editorPlaceholder')"
           v-model="editorContent"
           @editor-ready="handleEditorReady"
           @content-change="handleContentChange"
@@ -41,19 +43,22 @@
           @clear-content="clearEditorContent"
           @show-copy-formats="showCopyFormatsMenu"
         />
-      </div>
+        <div class="composer-foot">
+          <span>{{ t('workspace.count', { count: editorContent.length }) }}</span>
+          <span v-if="editorContent && editorContent === draftContent" class="draft-note"><IconCheck />{{ t('workspace.draft') }}</span>
+          <div class="editor-tools">
+            <button type="button" @click="triggerImportFile" :aria-label="t('workspace.insert')" :title="t('workspace.insert')"><IconUpload /></button>
+            <button type="button" @click="copyText" :disabled="!editorContent" :aria-label="t('workspace.copy')" :title="t('workspace.copy')"><IconCopy /></button>
+          </div>
+        </div>
+      </section>
+      <EditorForm
+        ref="formRef"
+        :has-permission="hasPermission"
+        :is-submitting="isSubmitting"
+        @submit="saveContent({ ...$event, title: draftTitle })"
+      />
     </div>
-
-    <!-- 表单组件 -->
-    <EditorForm
-      ref="formRef"
-      :dark-mode="darkMode"
-      :has-permission="hasPermission"
-      :is-submitting="isSubmitting"
-      :saving-status="savingStatus"
-      @submit="saveContent"
-      @form-change="handleFormChange"
-    />
 
     <!-- 分享链接组件 -->
     <ShareLinkBox
@@ -94,8 +99,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick } from "vue";
-import { useDebounceFn, useEventListener, useLocalStorage, useTimeoutFn } from "@vueuse/core";
+import { ref, computed, onBeforeUnmount, nextTick } from "vue";
+import { useEventListener, useLocalStorage, useTimeoutFn } from "@vueuse/core";
 import { useI18n } from "vue-i18n";
 import { useAuthStore } from "@/stores/authStore";
 import { usePasteService } from "@/modules/paste";
@@ -103,6 +108,7 @@ import { useGlobalMessage } from "@/composables/core/useGlobalMessage.js";
 import { createLogger } from "@/utils/logger.js";
 
 // 导入子组件
+import { IconClock, IconCheck, IconUpload, IconCopy, IconChevronDown } from "@/components/icons";
 import VditorUnified from "@/components/common/VditorUnified.vue";
 import PermissionManager from "@/components/common/PermissionManager.vue";
 import EditorForm from "@/modules/paste/editor/components/EditorForm.vue";
@@ -133,21 +139,10 @@ const shareLinkRef = ref(null);
 const markdownImporter = ref(null);
 
 // 状态变量
-const savingStatus = ref("");
 const isSubmitting = ref(false);
 const shareLink = ref("");
 const currentSharePassword = ref("");
-const draftContent = useLocalStorage("cloudpaste-content", "");
-
-// savingStatus 自动清理
-const clearSavingStatusDelayMs = ref(0);
-const { start: startClearSavingStatus, stop: stopClearSavingStatus } = useTimeoutFn(
-  () => {
-    savingStatus.value = "";
-  },
-  clearSavingStatusDelayMs,
-  { immediate: false }
-);
+const draftContent = useLocalStorage("cloudpaste-content", "", { flush: "sync" });
 
 const rawShareLink = computed(() => {
   if (!shareLink.value) return "";
@@ -156,8 +151,33 @@ const rawShareLink = computed(() => {
 });
 
 const formatCountdownText = (seconds) => t("markdown.linkExpireIn", { seconds });
-const isPlainTextMode = useLocalStorage("cloudpaste-plain-text-mode", window.matchMedia("(pointer: coarse) and (max-width: 767px)").matches);
-const editorContent = ref("");
+const isPlainTextMode = useLocalStorage("cloudpaste-plain-text-mode", true);
+const editorContent = ref(draftContent.value);
+const draftTitle = ref("");
+const showFormatting = ref(false);
+const submitShortcut = (event) => {
+  if (!event.isComposing && hasPermission.value && !isSubmitting.value) formRef.value?.handleSubmit();
+};
+
+const pasteClipboard = async () => {
+  try {
+    const content = await navigator.clipboard.readText();
+    if (content && isPlainTextMode.value) editorRef.value?.insertPlainText(content);
+    else showInfo(t("workspace.pasteDenied"));
+  } catch {
+    showInfo(t("workspace.pasteDenied"));
+  }
+};
+
+const copyText = async () => {
+  editorRef.value?.flushMarkdown();
+  try {
+    await navigator.clipboard.writeText(editorContent.value);
+    showSuccess(t("workspace.copied"));
+  } catch {
+    showInfo(t("workspace.manualCopy"));
+  }
+};
 const currentEditor = ref(null);
 
 // 从Store获取权限状态的计算属性（文本分享创建权限）
@@ -187,12 +207,7 @@ const handleEditorReady = (editor) => {
 
 const handleContentChange = (content) => {
   editorContent.value = content;
-  autoSaveDebounce();
-};
-
-const handleFormChange = (formData) => {
-  // 表单数据变化处理
-  log.debug("Form data changed:", formData);
+  scheduleDraft();
 };
 
 const handleStatusMessage = (payload) => {
@@ -200,8 +215,6 @@ const handleStatusMessage = (payload) => {
   const type = typeof payload === "object" && payload?.type ? payload.type : "info";
 
   if (!message) return;
-
-  savingStatus.value = message;
 
   if (type === "error") {
     showError(message);
@@ -212,10 +225,6 @@ const handleStatusMessage = (payload) => {
   } else {
     showInfo(message);
   }
-
-  stopClearSavingStatus();
-  clearSavingStatusDelayMs.value = type === "error" ? 4000 : 3000;
-  startClearSavingStatus();
 };
 
 const handleCountdownEnd = () => {
@@ -255,7 +264,7 @@ const importMarkdownFile = (event) => {
     if (editorRef.value) {
       editorRef.value.setValue(content);
     }
-    editorContent.value = content;
+    handleContentChange(content);
   };
   reader.readAsText(file);
 
@@ -332,18 +341,18 @@ const closeQRCodeModal = () => {
 
 // 保存内容
 const saveContent = async (formData) => {
+  editorRef.value?.flushMarkdown();
   if (!hasPermission.value) {
-    handleStatusMessage(t("common.noPermission"));
+    showError(t("common.noPermission"));
     return;
   }
 
   if (!editorContent.value.trim()) {
-    handleStatusMessage(t("markdown.messages.contentEmpty"));
+    showError(t("markdown.messages.contentEmpty"));
     return;
   }
 
   isSubmitting.value = true;
-  handleStatusMessage(t("markdown.messages.creating"));
 
   try {
     // 准备要提交的数据 - 只传递有值的字段
@@ -385,194 +394,58 @@ const saveContent = async (formData) => {
       pasteData.expires_at = expiresAt.toISOString();
     }
 
-    log.debug("创建分享，数据:", pasteData);
 
     // 调用领域 service，统一返回 slug
     const slug = await pasteService.createPaste(pasteData);
-    log.debug("创建分享结果 slug:", slug);
 
     // 构建分享链接
     shareLink.value = `${window.location.origin}/paste/${slug}`;
     currentSharePassword.value = formData.password || "";
 
-    // 启动倒计时
-    if (shareLinkRef.value) {
-      shareLinkRef.value.startCountdown();
-    }
+    await nextTick();
+    shareLinkRef.value?.$el?.scrollIntoView?.({ block: "nearest" });
 
     // 重置表单
     if (formRef.value) {
+      draftTitle.value = "";
       formRef.value.resetForm();
     }
 
-    handleStatusMessage(t("markdown.messages.createSuccess"));
+    showSuccess(t("markdown.messages.createSuccess"));
   } catch (error) {
     log.error("保存失败:", error);
 
     // 根据错误消息内容进行分类处理
     if (error.message && error.message.includes("已被占用")) {
-      handleStatusMessage(t("markdown.messages.linkOccupied"));
+      showError(t("markdown.messages.linkOccupied"));
     } else if (error.message && error.message.includes("权限")) {
-      handleStatusMessage(t("common.noPermission"));
+      showError(t("common.noPermission"));
     } else if (error.message && error.message.includes("内容过大")) {
-      handleStatusMessage(t("markdown.messages.contentTooLarge"));
+      showError(t("markdown.messages.contentTooLarge"));
     } else {
-      handleStatusMessage(`${t("markdown.messages.createFailed")}: ${error.message || t("markdown.messages.unknownError")}`);
+      showError(`${t("markdown.messages.createFailed")}: ${error.message || t("markdown.messages.unknownError")}`);
     }
   } finally {
     isSubmitting.value = false;
   }
 };
 
-// 自动保存
-const autoSaveDebounce = useDebounceFn(() => {
-  try {
-    draftContent.value = editorContent.value;
-  } catch (e) {
-    log.warn(t("markdown.messages.autoSaveFailed"), e);
-  }
-}, 1000);
+const { start: scheduleDraft, stop: stopDraft, isPending: draftPending } = useTimeoutFn(
+  () => { draftContent.value = editorContent.value; },
+  600,
+  { immediate: false }
+);
 
-// 组件挂载
-onMounted(async () => {
-  // 恢复保存的内容
-  try {
-    if (draftContent.value) {
-      editorContent.value = draftContent.value;
-    }
-  } catch (e) {
-    log.warn(t("markdown.messages.restoreContentFailed"), e);
-  }
-});
+const savePendingDraft = () => {
+  editorRef.value?.flushMarkdown();
+  if (!draftPending.value) return;
+  stopDraft();
+  draftContent.value = editorContent.value;
+};
 
-// 组件卸载
-onUnmounted(() => {
-  stopClearSavingStatus();
-  autoSaveDebounce.cancel?.();
+onBeforeUnmount(savePendingDraft);
+useEventListener(window, "pagehide", savePendingDraft);
+useEventListener(document, "visibilitychange", () => {
+  if (document.hidden) savePendingDraft();
 });
 </script>
-
-<style scoped>
-.editor-container {
-  min-height: 700px;
-  box-sizing: border-box; /* 确保内边距不增加元素实际宽度 */
-}
-
-/* 移动端优化 */
-@media (max-width: 640px) {
-  .editor-container {
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
-    width: 100%;
-    overflow-x: hidden;
-  }
-
-  .form-input,
-  .form-label {
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .form-group {
-    margin-bottom: 0.75rem;
-  }
-
-  /* 确保分享链接区域不溢出 */
-  .share-link-box {
-    max-width: 100%;
-    overflow-x: hidden;
-  }
-}
-
-/* 添加表单响应式样式 */
-.form-input {
-  width: 100%;
-  max-width: 100%;
-  padding: 0.5rem;
-  border-width: 1px;
-  border-radius: 0.375rem;
-}
-
-.form-label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-size: 0.875rem;
-}
-
-/* 添加新的过渡动画 */
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* 应用动画到分享链接区域 */
-.mt-4 {
-  animation: slideDown 0.25s ease-out;
-}
-
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem 1rem;
-  font-weight: 500;
-  border-radius: 0.375rem;
-  background-color: v-bind('props.darkMode ? "#3b82f6" : "#2563eb"');
-  color: white;
-  transition: background-color 0.2s;
-}
-
-.btn-primary:hover {
-  background-color: v-bind('props.darkMode ? "#2563eb" : "#1d4ed8"');
-}
-
-.btn-primary:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-/* 分享链接样式 */
-.share-link-box {
-  animation: fadeIn 0.3s ease-out;
-  border: 1px solid v-bind('props.darkMode ? "rgba(75, 85, 99, 0.3)" : "rgba(229, 231, 235, 0.8)"');
-}
-
-.link-text {
-  text-decoration: none;
-  word-break: break-all;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.link-text:hover {
-  text-decoration: underline;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* 复制格式菜单样式 */
-#copyFormatMenu {
-  min-width: 180px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  transition: opacity 0.2s ease-in-out, transform 0.2s ease-in-out;
-  transform-origin: top left;
-}
-
-#copyFormatMenu div {
-  transition: background-color 0.15s ease-in-out;
-}
-</style>

@@ -1,14 +1,5 @@
 <template>
-  <div class="file-view-container flex flex-col flex-1 pt-6 sm:pt-8">
-    <!-- 添加面包屑导航标题，与文本分享页面风格一致 -->
-    <div class="max-w-6xl mx-auto w-full px-3 sm:px-6">
-      <div class="py-3 text-sm text-gray-500 dark:text-gray-400 border-b border-gray-200 dark:border-gray-700 mb-4">
-        <a href="/" class="hover:text-primary-600 dark:hover:text-primary-400">{{ t("nav.home") }}</a>
-        <span class="mx-2">/</span>
-        <span class="text-gray-700 dark:text-gray-300">{{ t("fileView.title") }}</span>
-      </div>
-    </div>
-
+  <div class="file-view-container flex flex-col flex-1">
     <div v-if="error" class="error-container py-12 px-3 sm:px-6 max-w-6xl mx-auto text-center">
       <IconExclamation class="h-16 w-16 mx-auto mb-4 text-red-600 dark:text-red-500" />
       <h2 class="text-2xl font-bold mb-2 text-gray-900 dark:text-white">{{ t("fileView.error") }}</h2>
@@ -39,7 +30,7 @@
       />
     </div>
 
-    <div v-else class="file-container flex-1 flex flex-col py-8 px-4 max-w-4xl mx-auto w-full">
+    <div v-else class="file-container flex-1 flex flex-col pb-4 px-4 max-w-5xl mx-auto w-full">
       <!-- 密码验证界面 -->
       <div v-if="requiresPassword" class="password-container flex-1 flex items-start justify-center pt-8">
         <FileViewPassword :fileId="fileInfo.slug" @verified="handlePasswordVerified" />

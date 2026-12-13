@@ -1,7 +1,10 @@
 <template>
-  <div class="file-upload-container mx-auto px-3 sm:px-6 flex-1 flex flex-col pt-6 sm:pt-8 w-full max-w-full sm:max-w-6xl">
-    <div class="header mb-4 border-b pb-2" :class="darkMode ? 'border-gray-700' : 'border-gray-200'">
-      <h2 class="text-xl font-semibold">{{ t("file.uploadPageTitle") }}</h2>
+  <div class="file-upload-container workspace">
+    <div class="workspace-heading">
+      <h2>{{ t("workspace.files") }}</h2>
+      <router-link v-if="hasFileManagePermission" to="/admin/file-management" class="history-link">
+        <IconClock />{{ t("workspace.myFiles") }}
+      </router-link>
     </div>
 
     <!-- 权限管理组件 -->
@@ -16,11 +19,11 @@
 
     <div class="main-content" v-if="hasPermission">
       <!-- 文件上传区域 -->
-      <div class="card mb-6 p-4 sm:p-6">
-        <div v-show="!pickerReady" class="mb-4">
-          <label class="block text-sm font-medium">
+      <div class="upload-stage">
+        <div v-show="!pickerReady" class="initial-picker surface">
+          <label class="btn-primary">
             {{ t('file.selectFiles') }}
-            <input type="file" multiple class="block mt-2" @change="selectLocalFiles" />
+            <input type="file" multiple class="sr-only" @change="selectLocalFiles" />
           </label>
           <p v-if="pendingFiles.length" role="status">{{ t('file.selectedFiles', { count: pendingFiles.length }) }}</p>
         </div>
@@ -39,7 +42,7 @@
       </div>
 
       <!-- 分享链接 -->
-      <div v-if="shareResults.length" class="card mb-6 p-4 sm:p-6">
+      <div v-if="shareResults.length" ref="resultsPanel" class="surface mb-6 p-4 sm:p-6">
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-4">
           <h3 class="text-lg font-medium" :class="darkMode ? 'text-gray-100' : 'text-gray-800'">{{ t("file.shareResultsTitle") }}</h3>
           <button
@@ -88,7 +91,7 @@
       </div>
 
       <!-- 最近上传记录 -->
-      <div v-if="canLoadRecentFiles && recentFiles.length > 0" class="card p-4 sm:p-6">
+      <div v-if="canLoadRecentFiles && recentFiles.length > 0" class="surface p-4 sm:p-6">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-lg font-medium">{{ t("file.recentUploads") }}</h3>
           <span class="text-sm" :class="darkMode ? 'text-gray-400' : 'text-gray-500'">{{ t("file.showingRecent") }}</span>
@@ -102,7 +105,8 @@
 </template>
 
 <script setup>
-import { ref, shallowRef, computed, watch, defineAsyncComponent } from "vue";
+import { ref, shallowRef, computed, watch, nextTick, defineAsyncComponent } from "vue";
+import { IconClock } from "@/components/icons";
 import { storeToRefs } from "pinia";
 const UppyShareUploader = defineAsyncComponent(() => import("@/modules/upload/public/components/UppyShareUploader.vue"));
 const FileList = defineAsyncComponent(() => import("@/modules/upload/public/components/FileList.vue"));
@@ -261,7 +265,8 @@ const handleUploadSuccess = (fileData) => {
   showSuccess(message);
 };
 
-const handleShareResults = (results = []) => {
+const resultsPanel = ref(null);
+const handleShareResults = async (results = []) => {
   if (!Array.isArray(results) || !results.length) return;
   const map = new Map();
   shareResults.value.forEach((item) => {
@@ -278,6 +283,8 @@ const handleShareResults = (results = []) => {
     }
   });
   shareResults.value = Array.from(map.values());
+  await nextTick();
+  resultsPanel.value?.scrollIntoView({ block: "nearest" });
 };
 
 const clearShareResults = () => {
@@ -327,11 +334,7 @@ const handleUploadError = (error) => {
 
 <style scoped>
 /* 响应式设计 */
-@media (max-width: 640px) {
-  .file-upload-container {
-    padding-top: 1rem;
-  }
-}
+
 
 .share-results-scroll {
   max-height: 26rem;

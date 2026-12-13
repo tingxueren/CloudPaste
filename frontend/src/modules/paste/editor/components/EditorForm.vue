@@ -1,136 +1,38 @@
 <template>
-  <div class="editor-form mt-4 border-t pt-3 w-full overflow-hidden" :class="darkMode ? 'border-gray-700' : 'border-gray-200'">
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-4 gap-y-2">
-      <div class="form-group">
-        <label class="form-label" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ $t("markdown.form.title") }}</label>
-        <input
-          type="text"
-          class="form-input"
-          :class="getInputClasses()"
-          :placeholder="$t('markdown.form.titlePlaceholder')"
-          v-model="formData.title"
-          :disabled="!hasPermission"
-        />
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ $t("markdown.form.remark") }}</label>
-        <input
-          type="text"
-          class="form-input"
-          :class="getInputClasses()"
-          :placeholder="$t('markdown.form.remarkPlaceholder')"
-          v-model="formData.remark"
-          :disabled="!hasPermission"
-        />
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ $t("markdown.form.customLink") }}</label>
-        <input
-          type="text"
-          class="form-input"
-          :class="[getInputClasses(), slugError ? (darkMode ? 'border-red-500' : 'border-red-600') : '']"
-          :placeholder="$t('markdown.form.customLinkPlaceholder')"
-          v-model="formData.customLink"
-          :disabled="!hasPermission"
-          @input="validateCustomLink"
-        />
-        <p v-if="slugError" class="mt-1 text-sm" :class="darkMode ? 'text-red-400' : 'text-red-600'">{{ slugError }}</p>
-        <p v-else class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ $t("markdown.validation.slugInvalid") }}</p>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ $t("markdown.form.password") }}</label>
-        <input
-          type="text"
-          class="form-input"
-          :class="getInputClasses()"
-          :placeholder="$t('markdown.form.passwordPlaceholder')"
-          v-model="formData.password"
-          :disabled="!hasPermission"
-        />
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ $t("markdown.form.expiryTime") }}</label>
-        <select class="form-input" :class="getInputClasses()" v-model="formData.expiry_time" :disabled="!hasPermission">
-          <option value="1">1 {{ $t("markdown.form.expiryHour") }}</option>
-          <option value="24">1 {{ $t("markdown.form.expiryDay") }}</option>
-          <option value="168">7 {{ $t("markdown.form.expiryDay") }}</option>
-          <option value="720">30 {{ $t("markdown.form.expiryDay") }}</option>
-          <option value="0">{{ $t("markdown.form.expiryNever") }}</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ $t("markdown.form.maxViews") }}</label>
-        <input
-          type="number"
-          min="0"
-          step="1"
-          pattern="\d*"
-          class="form-input"
-          :class="getInputClasses()"
-          :placeholder="$t('markdown.form.maxViewsPlaceholder')"
-          v-model.number="formData.max_views"
-          @input="validateMaxViews"
-          :disabled="!hasPermission"
-        />
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ $t("markdown.form.visibility") }}</label>
-        <div class="flex items-center mt-2">
-          <button
-            type="button"
-            @click="formData.is_public = !formData.is_public"
-            :disabled="!hasPermission"
-            class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
-            :class="[
-              formData.is_public
-                ? 'bg-primary-600'
-                : (darkMode ? 'bg-gray-700' : 'bg-gray-200'),
-              !hasPermission ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'
-            ]"
-          >
-            <span
-              class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
-              :class="formData.is_public ? 'translate-x-6' : 'translate-x-1'"
-            ></span>
-          </button>
-          <span class="ml-3 text-sm" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">
-            {{ formData.is_public ? $t("markdown.form.publicAccess") : '私密' }}
-          </span>
-        </div>
-        <p class="mt-1 text-xs" :class="darkMode ? 'text-gray-500' : 'text-gray-400'">{{ $t("markdown.form.publicAccessHelper") }}</p>
-      </div>
-    </div>
-
-    <div class="submit-section mt-4 flex flex-row items-center gap-4">
-      <button class="btn-primary" @click="handleSubmit" :disabled="isSubmitting || !hasPermission">
-        {{ isSubmitting ? $t("markdown.form.creating") : $t("markdown.form.createShare") }}
+  <ShareSettings v-model:is-public="formData.is_public" v-model:expiry="formData.expiry_time" v-model:password="formData.password"
+    :disabled="!hasPermission || isSubmitting" :invalid="!!slugError">
+    <label class="option-field">
+      {{ $t("markdown.form.remark") }}
+      <input type="text" class="form-input" v-model="formData.remark" :disabled="!hasPermission" />
+    </label>
+    <label class="option-field">
+      {{ $t("markdown.form.customLink") }}
+      <input type="text" class="form-input" v-model="formData.customLink" :disabled="!hasPermission" @input="validateCustomLink" />
+      <span v-if="slugError" role="alert" class="text-red-500">{{ slugError }}</span>
+    </label>
+    <label class="option-field">
+      {{ $t("markdown.form.maxViews") }}
+      <input type="number" min="0" step="1" inputmode="numeric" class="form-input" v-model.number="formData.max_views" @input="validateMaxViews" :disabled="!hasPermission" />
+    </label>
+    <template #submit>
+      <button v-if="hasPermission" type="button" class="btn-primary" @click="handleSubmit" :disabled="isSubmitting">
+        {{ isSubmitting ? $t("markdown.form.creating") : $t("markdown.form.createShare") }} <IconArrowRight />
       </button>
-
-      <div class="saving-status ml-auto text-sm" v-if="savingStatus">
-        <span :class="[isErrorMessage(savingStatus) ? (darkMode ? 'text-red-400' : 'text-red-600') : darkMode ? 'text-gray-300' : 'text-gray-600']">{{ savingStatus }}</span>
-      </div>
-    </div>
-  </div>
+      <router-link v-else class="btn-primary" to="/admin">{{ $t("workspace.login") }} <IconArrowRight /></router-link>
+    </template>
+  </ShareSettings>
 </template>
 
 <script setup>
 import { ref, reactive } from "vue";
+import ShareSettings from "@/components/common/ShareSettings.vue";
+import { IconArrowRight } from "@/components/icons";
 import { useI18n } from "vue-i18n";
 
 const { t } = useI18n();
 
 // Props
-const props = defineProps({
-  darkMode: {
-    type: Boolean,
-    default: false,
-  },
+defineProps({
   hasPermission: {
     type: Boolean,
     default: false,
@@ -139,18 +41,13 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-  savingStatus: {
-    type: String,
-    default: "",
-  },
 });
 
 // Emits
-const emit = defineEmits(["submit", "form-change"]);
+const emit = defineEmits(["submit"]);
 
 // 表单数据
 const formData = reactive({
-  title: "",
   remark: "",
   customLink: "",
   password: "",
@@ -167,18 +64,15 @@ const validateCustomLink = () => {
   slugError.value = "";
 
   if (!formData.customLink) {
-    emit("form-change", { ...formData, isValid: true });
     return true;
   }
 
   const slugRegex = /^[a-zA-Z0-9._-]+$/;
   if (!slugRegex.test(formData.customLink)) {
     slugError.value = t("markdown.validation.slugInvalid");
-    emit("form-change", { ...formData, isValid: false });
     return false;
   }
 
-  emit("form-change", { ...formData, isValid: true });
   return true;
 };
 
@@ -191,43 +85,13 @@ const validateMaxViews = (event) => {
     return;
   }
 
-  if (value.toString().includes(".")) {
-    formData.max_views = parseInt(value);
-  }
-
   if (isNaN(value) || value === "") {
     formData.max_views = 0;
   } else {
     formData.max_views = parseInt(value);
   }
-
-  emit("form-change", { ...formData, isValid: !slugError.value });
 };
 
-// 获取输入框样式
-const getInputClasses = () => {
-  return props.darkMode
-    ? "bg-gray-800 border-gray-700 text-gray-100 focus:ring-primary-600 focus:border-primary-600"
-    : "bg-white border-gray-300 text-gray-900 focus:ring-primary-500 focus:border-primary-500";
-};
-
-// 判断是否为错误消息
-const isErrorMessage = (message) => {
-  const errorKeywords = [
-    t("markdown.messages.createFailed"),
-    t("markdown.messages.linkOccupied"),
-    t("common.noPermission"),
-    t("markdown.messages.contentTooLarge"),
-    t("markdown.messages.unknownError"),
-    t("markdown.copyFailed"),
-    "失败",
-    "错误",
-    "不能", // 保留中文关键词作为后备
-  ];
-  return errorKeywords.some((keyword) => message.includes(keyword));
-};
-
-// 处理表单提交
 const handleSubmit = () => {
   if (!validateCustomLink()) {
     return;
@@ -238,7 +102,6 @@ const handleSubmit = () => {
 
 // 重置表单
 const resetForm = () => {
-  formData.title = "";
   formData.remark = "";
   formData.customLink = "";
   formData.password = "";
@@ -248,75 +111,5 @@ const resetForm = () => {
   slugError.value = "";
 };
 
-// 获取表单数据
-const getFormData = () => {
-  return { ...formData };
-};
-
-// 设置表单数据
-const setFormData = (data) => {
-  Object.assign(formData, data);
-};
-
-// 暴露方法
-defineExpose({
-  resetForm,
-  getFormData,
-  setFormData,
-  validateCustomLink,
-});
+defineExpose({ handleSubmit, resetForm });
 </script>
-
-<style scoped>
-.form-input {
-  width: 100%;
-  max-width: 100%;
-  padding: 0.5rem;
-  border-width: 1px;
-  border-radius: 0.375rem;
-}
-
-.form-label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-size: 0.875rem;
-}
-
-.form-group {
-  margin-bottom: 0.5rem;
-}
-
-.btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem 1rem;
-  font-weight: 500;
-  border-radius: 0.375rem;
-  background-color: v-bind('props.darkMode ? "#3b82f6" : "#2563eb"');
-  color: white;
-  transition: background-color 0.2s;
-}
-
-.btn-primary:hover {
-  background-color: v-bind('props.darkMode ? "#2563eb" : "#1d4ed8"');
-}
-
-.btn-primary:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-/* 移动端优化 */
-@media (max-width: 640px) {
-  .form-input,
-  .form-label {
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .form-group {
-    margin-bottom: 0.75rem;
-  }
-}
-</style>

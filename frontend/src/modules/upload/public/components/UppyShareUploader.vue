@@ -1,190 +1,72 @@
 <template>
-  <div class="uppy-share-uploader">
-    <!-- 上传模式选择 -->
-    <UploadModeSelector
-      v-model="uploadMode"
-      :modes="uploadModes"
-      :title="t('file.uploadMethod')"
-      :dark-mode="darkMode"
-      :disabled="isUploading"
-    />
+  <div class="uppy-share-uploader compose-grid">
+    <section class="upload-composer surface">
+      <UppyDashboardContainer
+        ref="uppyContainerRef"
+        container-id="uppy-share-dashboard"
+        :dark-mode="darkMode"
+        :show-paste-hint="true"
+        :paste-hint-prefix="t('file.pasteSupport')"
+        :paste-key="t('file.pasteKey')"
+        :paste-hint-suffix="t('file.pasteHint')"
+        :max-file-size-hint="maxUploadBytes ? t('file.dragDropHint', { size: formatMaxFileSize() }) : ''"
+      />
+      <p v-if="errorMessage" class="mb-3 break-words text-sm text-red-600 dark:text-red-400" role="alert">{{ errorMessage }}</p>
+      <details class="upload-options">
+        <summary>
+          <IconAdjustments />{{ t('workspace.method') }}
+          <span>{{ uploadModes.find(mode => mode.value === uploadMode)?.label }}</span>
+          <IconChevronDown />
+        </summary>
+        <UploadModeSelector
+          v-model="uploadMode"
+          :modes="uploadModes"
+          :title="t('file.uploadMethod')"
+          :dark-mode="darkMode"
+          :disabled="isUploading"
+        />
 
-    <!-- 高级功能 -->
-    <AdvancedPluginsPanel
-      :plugins="mediaPlugins"
-      :enabled-count="enabledPluginsCount"
-      :title="t('file.advancedFeatures')"
-      :enabled-count-template="t('file.enabledCount', { count: '{count}' })"
-      :dark-mode="darkMode"
-      @toggle-plugin="togglePlugin"
-    />
-
-    <!-- Uppy Dashboard 容器 -->
-    <UppyDashboardContainer
-      ref="uppyContainerRef"
-      container-id="uppy-share-dashboard"
-      :dark-mode="darkMode"
-      :show-paste-hint="true"
-      :paste-hint-prefix="t('file.pasteSupport')"
-      :paste-key="t('file.pasteKey')"
-      :paste-hint-suffix="t('file.pasteHint')"
-      :max-file-size-hint="maxUploadBytes ? t('file.dragDropHint', { size: formatMaxFileSize() }) : ''"
-    />
-
-    <!-- 分享设置表单 -->
-    <div class="mt-6 border-t pt-4 w-full overflow-hidden" :class="darkMode ? 'border-gray-700' : 'border-gray-200'">
-      <h3 class="text-lg font-medium mb-4" :class="darkMode ? 'text-gray-200' : 'text-gray-700'">{{ t("file.shareSettings") }}</h3>
-      <label class="flex items-center gap-2 mb-4 text-sm">
-        <input type="checkbox" role="switch" v-model="formData.is_public" />
-        {{ t("markdown.form.visibility") }} · {{ formData.is_public ? t("markdown.form.publicAccess") : t("markdown.form.privateAccess") }}
-      </label>
-
-      <!-- 存储配置与路径 -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-        <div class="form-group flex flex-col">
-          <label class="form-label text-sm font-medium mb-1.5" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ t("file.storage") }}</label>
-          <div class="relative">
-            <select
-              v-model="formData.storage_config_id"
-              class="form-input w-full rounded-md shadow-sm focus:ring-2 focus:ring-offset-1 focus:border-transparent appearance-none"
-              :class="[
-                darkMode
-                  ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-600 focus:ring-offset-gray-800'
-                  : 'bg-white border-gray-300 text-gray-900 focus:ring-blue-500 focus:ring-offset-white',
-              ]"
-              :disabled="!storageConfigs.length || loading || isUploading"
-              required
-              @change="onStorageConfigChange"
-            > 
-              <option value="" disabled selected>{{ storageConfigs.length ? t("file.selectStorage") : t("file.noStorage") }}</option>
-              <option v-for="config in storageConfigs" :key="config.id" :value="config.id">{{ formatStorageOptionLabel(config) }}</option>
-            </select>
-            <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-              <IconChevronDown size="md" :class="darkMode ? 'text-gray-400' : 'text-gray-500'" aria-hidden="true" />
-            </div>
-          </div>
-        </div>
-
-        <div class="form-group flex flex-col">
-          <label class="form-label text-sm font-medium mb-1.5" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ t("file.path") }}</label>
-          <input
-            type="text"
-            v-model="formData.path"
-            class="form-input w-full rounded-md shadow-sm focus:ring-2 focus:ring-offset-1 focus:border-transparent"
-            :class="[
-              darkMode
-                ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-600 focus:ring-offset-gray-800'
-                : 'bg-white border-gray-300 text-gray-900 focus:ring-blue-500 focus:ring-offset-white',
-            ]"
-            :placeholder="t('file.pathPlaceholder')"
-            :disabled="isUploading"
-          />
-        </div>
-      </div>
-
-      <!-- 分享选项 -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <!-- 备注 -->
-        <div class="form-group flex flex-col">
-          <label class="form-label text-sm font-medium mb-1.5" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ t("file.remark") }}</label>
-          <input
-            type="text"
-            v-model="formData.remark"
-            class="form-input w-full rounded-md shadow-sm focus:ring-2 focus:ring-offset-1 focus:border-transparent"
-            :class="[
-              darkMode
-                ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-600 focus:ring-offset-gray-800'
-                : 'bg-white border-gray-300 text-gray-900 focus:ring-blue-500 focus:ring-offset-white',
-            ]"
-            :placeholder="t('file.remarkPlaceholder')"
-            :disabled="isUploading"
-          />
-        </div>
-
-        <!-- 自定义链接 -->
-        <div class="form-group flex flex-col">
-          <label class="form-label text-sm font-medium mb-1.5" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ t("file.customLink") }}</label>
-          <input
-            type="text"
-            v-model="formData.slug"
-            class="form-input w-full rounded-md shadow-sm focus:ring-2 focus:ring-offset-1 focus:border-transparent"
-            :class="[
-              darkMode
-                ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-600 focus:ring-offset-gray-800'
-                : 'bg-white border-gray-300 text-gray-900 focus:ring-blue-500 focus:ring-offset-white',
-              slugError ? (darkMode ? 'border-red-500' : 'border-red-600') : '',
-            ]"
-            :placeholder="t('file.customLinkPlaceholder')"
-            :disabled="isUploading || isMultiFileUpload"
-            @input="validateCustomLink"
-          />
-          <p v-if="isMultiFileUpload" class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('file.multiFileSlugDisabled') }}</p>
-          <p v-else-if="slugError" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ slugError }}</p>
-          <p v-else class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("file.onlyAllowedChars") }}</p>
-        </div>
-
-        <!-- 密码保护 -->
-        <div class="form-group flex flex-col">
-          <label class="form-label text-sm font-medium mb-1.5" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ t("file.passwordProtection") }}</label>
-          <input
-            type="text"
-            v-model="formData.password"
-            class="form-input w-full rounded-md shadow-sm focus:ring-2 focus:ring-offset-1 focus:border-transparent"
-            :class="[
-              darkMode
-                ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-600 focus:ring-offset-gray-800'
-                : 'bg-white border-gray-300 text-gray-900 focus:ring-blue-500 focus:ring-offset-white',
-            ]"
-            :placeholder="t('file.passwordPlaceholder')"
-            :disabled="isUploading"
-          />
-        </div>
-
-        <!-- 过期时间 -->
-        <div class="form-group flex flex-col">
-          <label class="form-label text-sm font-medium mb-1.5" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ t("file.expireTime") }}</label>
-          <select
-            v-model="formData.expires_in"
-            class="form-input w-full rounded-md shadow-sm focus:ring-2 focus:ring-offset-1 focus:border-transparent"
-            :class="[
-              darkMode
-                ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-600 focus:ring-offset-gray-800'
-                : 'bg-white border-gray-300 text-gray-900 focus:ring-blue-500 focus:ring-offset-white',
-            ]"
-            :disabled="isUploading"
-          >
-            <option value="1">{{ t("file.expireOptions.hour1") }}</option>
-            <option value="24">{{ t("file.expireOptions.day1") }}</option>
-            <option value="168">{{ t("file.expireOptions.day7") }}</option>
-            <option value="720">{{ t("file.expireOptions.day30") }}</option>
-            <option value="0">{{ t("file.expireOptions.never") }}</option>
+        <!-- 高级功能 -->
+        <AdvancedPluginsPanel
+          :plugins="mediaPlugins"
+          :enabled-count="enabledPluginsCount"
+          :title="t('file.advancedFeatures')"
+          :enabled-count-template="t('file.enabledCount', { count: '{count}' })"
+          :dark-mode="darkMode"
+          @toggle-plugin="togglePlugin"
+        />
+      </details>
+    </section>
+    <ShareSettings v-model:is-public="formData.is_public" v-model:expiry="formData.expires_in" v-model:password="formData.password"
+      :disabled="isUploading" :invalid="!!slugError">
+      <template #storage>
+        <label class="option-field">
+          <span><IconCloud />{{ t('file.storage') }}</span>
+          <select class="form-input" v-model="formData.storage_config_id" :disabled="!storageConfigs.length || loading || isUploading" required @change="onStorageConfigChange">
+            <option value="" disabled>{{ storageConfigs.length ? t('file.selectStorage') : t('file.noStorage') }}</option>
+            <option v-for="config in storageConfigs" :key="config.id" :value="config.id">{{ formatStorageOptionLabel(config) }}</option>
           </select>
-        </div>
-
-        <!-- 最大查看次数 -->
-        <div class="form-group flex flex-col">
-          <label class="form-label text-sm font-medium mb-1.5" :class="darkMode ? 'text-gray-300' : 'text-gray-700'">{{ t("file.maxViews") }}</label>
-          <input
-            type="number"
-            v-model.number="formData.max_views"
-            min="0"
-            step="1"
-            pattern="\d*"
-            class="form-input w-full rounded-md shadow-sm focus:ring-2 focus:ring-offset-1 focus:border-transparent"
-            :class="[
-              darkMode
-                ? 'bg-gray-700 border-gray-600 text-white focus:ring-blue-600 focus:ring-offset-gray-800'
-                : 'bg-white border-gray-300 text-gray-900 focus:ring-blue-500 focus:ring-offset-white',
-            ]"
-            :placeholder="t('file.maxViewsPlaceholder')"
-            :disabled="isUploading"
-            @input="validateMaxViews"
-          />
-        </div>
-      </div>
-
-      <!-- 表单按钮 -->
-      <div class="submit-section flex flex-row items-center gap-3 mt-4">
+        </label>
+      </template>
+      <label class="option-field">
+        {{ t('file.path') }}
+        <input type="text" v-model="formData.path" class="form-input" :disabled="isUploading" :placeholder="t('file.pathPlaceholder')" />
+      </label>
+      <label class="option-field">
+        {{ t('file.remark') }}
+        <input type="text" v-model="formData.remark" class="form-input" :disabled="isUploading" />
+      </label>
+      <label class="option-field">
+        {{ t('file.customLink') }}
+        <input type="text" v-model="formData.slug" class="form-input" :disabled="isUploading || isMultiFileUpload" @input="validateCustomLink" />
+        <small v-if="isMultiFileUpload">{{ t('file.multiFileSlugDisabled') }}</small>
+        <small v-else-if="slugError" role="alert" class="text-red-500">{{ slugError }}</small>
+      </label>
+      <label class="option-field">
+        {{ t('file.maxViews') }}
+        <input type="number" min="0" step="1" inputmode="numeric" v-model.number="formData.max_views" class="form-input" :disabled="isUploading" @input="validateMaxViews" />
+      </label>
+      <template #submit>
         <button
           type="button"
           @click="startUpload"
@@ -201,7 +83,7 @@
           ]"
         >
           <IconRefresh v-if="isUploading" size="sm" class="animate-spin -ml-1 mr-2" aria-hidden="true" />
-          {{ isUploading ? t("file.loading") : t("file.upload") }}
+          <IconUpload v-else />{{ isUploading ? t("file.loading") : t("file.upload") }}
         </button>
 
         <!-- 取消按钮 -->
@@ -219,16 +101,16 @@
           <IconClose size="sm" class="mr-1" aria-hidden="true" />
           {{ t("file.cancel") }}
         </button>
-      </div>
-    </div>
-
+      </template>
+    </ShareSettings>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from "vue";
 import { useI18n } from "vue-i18n";
-import { IconChevronDown, IconClose, IconRefresh } from "@/components/icons";
+import ShareSettings from "@/components/common/ShareSettings.vue";
+import { IconChevronDown, IconClose, IconRefresh, IconCloud, IconUpload, IconAdjustments } from "@/components/icons";
 import { createLogger } from "@/utils/logger.js";
 
 import Dashboard from "@uppy/dashboard";
@@ -472,10 +354,11 @@ const getDashboardConfig = () => ({
   target: uppyContainerRef.value.container,
   theme: props.darkMode ? "dark" : "light",
   width: "100%",
-  height: 400,
+  height: 448,
   showProgressDetails: true,
   showRemoveButtonAfterComplete: true,
   hideUploadButton: true,
+  hideRetryButton: true, // 重试也要通过分享表单创建新会话。
   hidePauseResumeButton: false,
   proudlyDisplayPoweredByUppy: false,
   disableLocalFiles: false,
@@ -488,6 +371,8 @@ const getDashboardConfig = () => ({
   ],
   locale: {
     strings: {
+      browseFiles: t("workspace.pick"),
+      dropPasteImportFiles: window.matchMedia("(max-width: 767px)").matches ? "%{browseFiles}" : t("workspace.drop") + "  %{browseFiles}",
       dataUploadedOfTotal: "%{complete} / %{total}",
     },
   },
@@ -514,7 +399,7 @@ const setupUppy = async ({ preserveFiles = false } = {}) => {
     const preservedFiles = preserveFiles ? snapshotFiles() : [];
 
     if (uppyInstance.value) {
-      disposeShareSession(true);
+      disposeShareSession({ cancel: true });
       destroyUppy();
     }
 
@@ -555,6 +440,7 @@ const reinitUppy = (options) => {
  */
 const formatStorageOptionLabel = (config) => {
   if (!config) return t("file.storage");
+  if (props.storageConfigs.length === 1 && config.name && window.matchMedia("(max-width: 767px)").matches) return config.name;
   const meta = config.provider_type || config.storage_type;
   return meta ? `${config.name} (${meta})` : config.name;
 };
@@ -723,142 +609,63 @@ const startUpload = async () => {
       isMultiFileUpload.value ? { ...formData, slug: '' } : formData,
     );
 
-    let session;
-    if (uploadMode.value === "presigned" && canUsePresignMode.value) {
-      // 预签名模式：沿用现有单请求直传 + commit 流程
-      session = createShareSession({
-        payload: {
-          ...basePayload,
-        },
-        uppy: uppyInstance.value,
-        events: {
-          onProgress: (progress) => {
-            if (progress) {
-              updateBrowserProgressState(progress);
-            }
-          },
-          onError: ({ file, error }) => {
-            log.error("[UppyShareUploader] 上传错误:", file?.name, error);
-            errorMessage.value = error?.message || t("file.messages.uploadFailed");
-          }, 
-          onComplete: (result) => {
-            const failedDescriptors = (result?.failed || []).map((item) =>
-              buildErrorDescriptor(item?.error || new Error(t("file.messages.uploadFailed")))
-            );
-            const uploadResults = result?.successful || [];
-            pendingShareItems.value = uploadResults;
-            const normalizedShareResults = extractShareResults(uploadResults);
-            const summary = summarizeUploadResults({
-              errors: failedDescriptors,
-              uploadResults,
-              totalFiles: uppyInstance.value.getFiles().length,
-            });
+    const events = {
+      onProgress: (progress) => {
+        if (progress) {
+          updateBrowserProgressState(progress);
+        }
+      },
+      onError: ({ file, error }) => {
+        log.error("[UppyShareUploader] 上传错误:", file?.name, error);
+        errorMessage.value = error?.message || t("file.messages.uploadFailed");
+      },
+      onComplete: (result) => {
+        const failedDescriptors = (result?.failed || []).map((item) =>
+          buildErrorDescriptor(item?.error || new Error(t("file.messages.uploadFailed")))
+        );
+        const uploadResults = result?.successful || [];
+        pendingShareItems.value = uploadResults;
+        const normalizedShareResults = extractShareResults(uploadResults);
+        const summary = summarizeUploadResults({
+          errors: failedDescriptors,
+          uploadResults,
+          totalFiles: uppyInstance.value.getFiles().length,
+        });
 
-            if (normalizedShareResults.length) {
-              emit("share-results", normalizedShareResults);
-              resetShareCaches();
-            } else if (pendingShareItems.value.length) {
-            }
+        if (normalizedShareResults.length) {
+          emit("share-results", normalizedShareResults);
+          resetShareCaches();
+        }
 
-            flushPendingShareResults();
+        flushPendingShareResults();
+        for (const file of uploadResults) uppyInstance.value?.removeFile(file.id);
 
-            if (summary) {
-              if (summary.kind === "error") {
-                errorMessage.value = summary.message;
-                emit("upload-error", new Error(summary.message));
-              } else if (summary.kind === "success") {
-                emit("upload-success", uploadResults);
-                formData.slug = "";
-                formData.remark = "";
-                formData.password = "";
-
-                // 清理成功的文件
-                setTimeout(() => {
-                  if (uppyInstance.value) {
-                    uppyInstance.value.clear();
-                  }
-                }, 3000);
-              }
-            }
-
-            disposeShareSession();
-          }, 
-          onShareRecord: ({ file, shareRecord }) => {
-            if (file?.id && shareRecord) {
-              shareRecordMap.set(file.id, shareRecord);
-            }
-            flushPendingShareResults();
-          },
-        },
-      });
-    } else {
-      // 直传分享模式：根据 uploadMode 决定流式 / 表单
-      session = createDirectShareSession({
-        payload: {
-          ...basePayload,
-        },
-        shareMode: uploadMode.value,
-        uppy: uppyInstance.value,
-        events: {
-        onProgress: (progress) => {
-          if (progress) {
-            updateBrowserProgressState(progress);
+        if (summary) {
+          if (summary.kind === "error") {
+            errorMessage.value = summary.message;
+            emit("upload-error", new Error(summary.message));
+          } else if (summary.kind === "success") {
+            emit("upload-success", uploadResults);
+            formData.slug = "";
+            formData.remark = "";
+            formData.password = "";
+            formData.is_public = false;
           }
-        },
-        onError: ({ file, error }) => {
-          log.error("[UppyShareUploader] 上传错误:", file?.name, error);
-          errorMessage.value = error?.message || t("file.messages.uploadFailed");
-        },
-        onComplete: (result) => {
-          const failedDescriptors = (result?.failed || []).map((item) =>
-            buildErrorDescriptor(item?.error || new Error(t("file.messages.uploadFailed")))
-          );
-          const uploadResults = result?.successful || [];
-          pendingShareItems.value = uploadResults;
-          const normalizedShareResults = extractShareResults(uploadResults);
-          const summary = summarizeUploadResults({
-            errors: failedDescriptors,
-            uploadResults,
-            totalFiles: uppyInstance.value.getFiles().length,
-          });
+        }
 
-          if (normalizedShareResults.length) {
-            emit("share-results", normalizedShareResults);
-            resetShareCaches();
-          } else if (pendingShareItems.value.length) {
-          }
-
-          flushPendingShareResults();
-
-          if (summary) {
-            if (summary.kind === "error") {
-              errorMessage.value = summary.message;
-              emit("upload-error", new Error(summary.message));
-            } else if (summary.kind === "success") {
-              emit("upload-success", uploadResults);
-              formData.slug = "";
-              formData.remark = "";
-              formData.password = "";
-
-              // 清理成功的文件
-              setTimeout(() => {
-                if (uppyInstance.value) {
-                  uppyInstance.value.clear();
-                }
-              }, 3000);
-            }
-          }
-
-          disposeShareSession();
-        },
-        onShareRecord: ({ file, shareRecord }) => {
-          if (file?.id && shareRecord) {
-            shareRecordMap.set(file.id, shareRecord);
-          }
-          flushPendingShareResults();
-        },
-      }});
-    }
+        disposeShareSession();
+      },
+      onShareRecord: ({ file, shareRecord }) => {
+        if (file?.id && shareRecord) {
+          shareRecordMap.set(file.id, shareRecord);
+        }
+        flushPendingShareResults();
+      },
+    };
+    const options = { payload: basePayload, uppy: uppyInstance.value, events };
+    const session = uploadMode.value === "presigned" && canUsePresignMode.value
+      ? createShareSession(options)
+      : createDirectShareSession({ ...options, shareMode: uploadMode.value });
 
     if (uploadMode.value === "stream") {
       try {
@@ -903,15 +710,10 @@ watch(
   }
 );
 
-// 监听暗色模式变化
+// 仅更新面板外观，保留当前文件队列和正在执行的上传。
 watch(
   () => props.darkMode,
-  async () => {
-    if (uppyInstance.value) {
-      resetBackendProgressTracking();
-      await setupUppy();
-    }
-  }
+  (dark) => uppyInstance.value?.getPlugin("Dashboard")?.setOptions({ theme: dark ? "dark" : "light" })
 );
 
 // 监听语言变化
@@ -953,7 +755,7 @@ onBeforeUnmount(() => {
   disposed = true;
   destroyUppy();
   resetBackendProgressTracking();
-  disposeShareSession(true);
+  disposeShareSession({ cancel: true });
 });
 </script>
 

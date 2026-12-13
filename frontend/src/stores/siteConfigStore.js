@@ -69,7 +69,7 @@ const updatePageFavicon = (faviconUrl) => {
       faviconLink.type = getFaviconType(finalUrl);
     } else {
       // 使用默认favicon
-      faviconLink.href = "/cloudpaste.svg";
+      faviconLink.href = "/cloudpaste.svg?plane=1";
       faviconLink.type = "image/svg+xml";
     }
 
@@ -80,7 +80,7 @@ const updatePageFavicon = (faviconUrl) => {
     try {
       let faviconLink = document.querySelector('link[rel="icon"]');
       if (faviconLink) {
-        faviconLink.href = "/cloudpaste.svg";
+        faviconLink.href = "/cloudpaste.svg?plane=1";
         faviconLink.type = "image/svg+xml";
       }
     } catch (fallbackError) {

@@ -50,13 +50,6 @@ body {
   color-scheme: dark;
 }
 
-/* 移动设备优化 */
-@media (max-width: 640px) {
-  html {
-    font-size: 14px;
-  }
-}
-
 /* ===== Notivue 样式微调 ===== */
 
 /* 内容区域 - 防止长文本溢出 */

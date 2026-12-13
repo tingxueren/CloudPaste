@@ -2,6 +2,7 @@
   <div class="vditor-editor-wrapper">
     <!-- 纯文本编辑器 (在纯文本模式下显示) -->
     <textarea
+      ref="plainInput"
       v-if="isPlainTextMode"
       :class="[
         'w-full p-4 font-mono text-base border rounded-lg resize-y focus:outline-none focus:ring-2',
@@ -119,21 +120,18 @@ const confirmClearContent = () => {
 
 // 编辑器实例
 let editor = null;
+let editorReady = false;
+let generation = 0;
 // 组件卸载标记
 let isUnmounted = false;
 // 每个组件实例一个唯一 id，避免多个 VditorUnified 同屏时 id 冲突
 const vditorId = `vditor-${Math.random().toString(16).slice(2)}-${Date.now()}`;
 
 // 纯文本内容
-const plainTextContent = ref("");
-// 原始纯文本内容（保留格式）
-const originalPlainTextContent = ref("");
-
-// 内容变化缓存
-let lastKnownValue = "";
+const plainTextContent = ref(props.modelValue);
 
 // 获取编辑器配置
-const getEditorConfig = () => {
+const getEditorConfig = (version) => {
   // 编辑器主题：只有 "classic" 和 "dark"
   const editorTheme = props.darkMode ? "dark" : "classic";
   // 内容主题：用于预览区域
@@ -258,7 +256,7 @@ const getEditorConfig = () => {
       position: "bottom",
     },
     counter: {
-      enable: !props.miniMode, // Mini 模式不显示计数器
+      enable: !props.miniMode && !isMobile,
       type: "text",
     },
     tab: "\t",
@@ -312,18 +310,7 @@ const getEditorConfig = () => {
     },
     toolbar: props.miniMode ? miniToolbar : fullToolbar,
     placeholder: props.placeholder || t("markdown.editorPlaceholder"),
-    cache: props.miniMode
-      ? {
-          enable: false,
-        }
-      : {
-          enable: true,
-          id: "cloudpaste-editor",
-          after: (html) => {
-            // 缓存后的回调，可以进行一些清理工作
-            return html;
-          },
-        },
+    cache: { enable: false },
     upload: props.miniMode
       ? false
       : {
@@ -335,21 +322,13 @@ const getEditorConfig = () => {
           },
         },
     after: () => {
+      if (version !== generation || !editor || props.isPlainTextMode) return;
+      editorReady = true;
+      if (plainTextContent.value) safeSetValue(plainTextContent.value);
       emit("editor-ready", editor);
     },
     input: () => {
-      try {
-        if (editor && editor.getValue && typeof editor.getValue === "function") {
-          const content = editor.getValue();
-          if (content !== lastKnownValue) {
-            lastKnownValue = content;
-            emit("update:modelValue", content);
-            emit("content-change", content);
-          }
-        }
-      } catch (error) {
-        log.error("获取编辑器内容时出错:", error);
-      }
+      if (version === generation) flushMarkdown();
     },
     customKeymap: {
       Tab: () => {
@@ -359,24 +338,37 @@ const getEditorConfig = () => {
   };
 };
 
-// 初始化编辑器
-const initEditor = async () => {
-  if (isUnmounted) return;
-  const vditorContainer = document.getElementById(vditorId);
-  if (!vditorContainer) {
-    log.error("找不到vditor容器元素，无法初始化编辑器");
-    return;
-  }
-
+const flushMarkdown = () => {
+  if (!editorReady) return;
   try {
-    // 懒加载Vditor
+    const content = editor.getValue();
+    if (content === plainTextContent.value) return;
+    plainTextContent.value = content;
+    syncContentFromPlainText();
+  } catch (error) {
+    log.warn("获取编辑器内容失败", error);
+  }
+};
+
+const disposeEditor = () => {
+  generation++;
+  editorReady = false;
+  const previous = editor;
+  editor = null;
+  try {
+    previous?.destroy?.();
+  } catch (error) {
+    log.warn("销毁编辑器时发生错误", error);
+  }
+};
+
+const initEditor = async () => {
+  if (isUnmounted || props.isPlainTextMode || editor) return;
+  const version = ++generation;
+  try {
     const VditorConstructor = await loadVditor();
-
-    // 使用配置函数获取编辑器配置
-    const config = getEditorConfig();
-
-    if (isUnmounted) return;
-    editor = new VditorConstructor(vditorId, config);
+    if (version !== generation || props.isPlainTextMode || isUnmounted) return;
+    editor = new VditorConstructor(vditorId, getEditorConfig(version));
   } catch (error) {
     log.error("Vditor编辑器初始化失败:", error);
   }
@@ -384,30 +376,25 @@ const initEditor = async () => {
 
 // 安全设置编辑器内容
 const safeSetValue = (content) => {
-  if (!editor || !editor.setValue || typeof editor.setValue !== "function") return;
+  if (!editorReady) return;
 
-  setTimeout(() => {
-    if (editor && editor.setValue && typeof editor.setValue === "function") {
-      try {
-        editor.setValue(content);
-      } catch (error) {
-        log.error("设置编辑器内容失败:", error);
-      }
-    }
-  }, 500);
+  try {
+    editor.setValue(content);
+  } catch (error) {
+    log.error("设置编辑器内容失败:", error);
+  }
 };
 
 // 同步纯文本内容
 const syncContentFromPlainText = () => {
-  originalPlainTextContent.value = plainTextContent.value;
   emit("update:modelValue", plainTextContent.value);
   emit("content-change", plainTextContent.value);
 };
 
 // 获取编辑器内容
 const getValue = () => {
-  if (props.isPlainTextMode) {
-    return originalPlainTextContent.value || plainTextContent.value;
+  if (props.isPlainTextMode || !editorReady) {
+    return plainTextContent.value;
   } else if (editor && editor.getValue && typeof editor.getValue === "function") {
     try {
       return editor.getValue();
@@ -423,9 +410,8 @@ const getValue = () => {
 const setValue = (content) => {
   // 始终先同步内部的纯文本状态
   plainTextContent.value = content;
-  originalPlainTextContent.value = content;
 
-  // 在 Markdown 模式下，通过 safeSetValue 进行延迟、容错的写入
+  // 同步当前 Markdown 实例
   if (!props.isPlainTextMode) {
     safeSetValue(content);
   }
@@ -446,12 +432,10 @@ const getHTML = () => {
 
 // 清空内容
 const clearContent = () => {
-  // Markdown 模式下，同样通过 safeSetValue 清空，避免在销毁/重建期间直接访问实例内部状态
   if (!props.isPlainTextMode) {
     safeSetValue("");
   }
   plainTextContent.value = "";
-  originalPlainTextContent.value = "";
   emit("update:modelValue", "");
   emit("content-change", "");
 };
@@ -460,145 +444,43 @@ const clearContent = () => {
 watch(
   () => props.modelValue,
   (newValue) => {
-    // 避免不必要的getValue()调用
-    if (newValue !== lastKnownValue) {
-      setValue(newValue);
-      lastKnownValue = newValue;
-    }
-  },
-  { immediate: true }
-);
-
-// 监听暗色模式变化
-watch(
-  () => props.darkMode,
-  async (newDarkMode, oldDarkMode) => {
-    if (!props.isPlainTextMode && editor && newDarkMode !== oldDarkMode) {
-      try {
-        let currentValue = "";
-
-        // 安全地获取当前内容
-        if (editor && editor.getValue && typeof editor.getValue === "function") {
-          try {
-            currentValue = editor.getValue();
-          } catch (e) {
-            log.warn("获取编辑器内容失败，使用空内容:", e);
-            currentValue = "";
-          }
-        }
-
-        // 重新初始化编辑器以应用新主题
-        if (editor.destroy) {
-          editor.destroy();
-        }
-        editor = null;
-
-        await initEditor();
-
-        // 设置内容
-        if (currentValue) {
-          safeSetValue(currentValue);
-        }
-      } catch (error) {
-        log.error("切换主题时出错:", error);
-      }
-    }
+    if (newValue !== plainTextContent.value) setValue(newValue);
   }
 );
 
-// 监听模式切换
-watch(
-  () => props.isPlainTextMode,
-  async (newMode, oldMode) => {
-    if (!newMode && oldMode !== newMode) {
-      // 切换到Markdown模式
-      await nextTick();
-
-      if (editor) {
-        try {
-          if (editor.destroy) {
-            editor.destroy();
-          }
-        } catch (e) {
-          log.error("销毁编辑器时出错:", e);
-        }
-        editor = null;
-      }
-
-      // 初始化编辑器
-      const initializeEditor = async () => {
-        try {
-          await initEditor();
-
-          // 设置内容
-          const contentToSet = plainTextContent.value || "";
-          if (contentToSet) {
-            safeSetValue(contentToSet);
-          }
-        } catch (error) {
-          log.error("初始化编辑器时出错:", error);
-        }
-      };
-
-      if (window.requestIdleCallback) {
-        window.requestIdleCallback(initializeEditor, { timeout: 1000 });
-      } else {
-        setTimeout(initializeEditor, 100);
-      }
-    }
-  }
-);
-
-// 组件挂载
-onMounted(async () => {
-  if (!props.isPlainTextMode) {
+watch([() => props.isPlainTextMode, () => props.darkMode], async ([plain]) => {
+  flushMarkdown();
+  disposeEditor();
+  if (!plain) {
     await nextTick();
-
-    // 使用requestIdleCallback优化初始化时机
-    const initializeEditor = async () => {
-      try {
-        if (isUnmounted) return;
-        await initEditor();
-
-        // 设置初始内容
-        if (props.modelValue && editor) {
-          safeSetValue(props.modelValue);
-        }
-      } catch (error) {
-        log.error("初始化编辑器时出错:", error);
-      }
-    };
-
-    if (window.requestIdleCallback) {
-      window.requestIdleCallback(initializeEditor, { timeout: 1000 });
-    } else {
-      // 降级方案
-      setTimeout(initializeEditor, 100);
-    }
-  } else {
-    plainTextContent.value = props.modelValue;
-    originalPlainTextContent.value = props.modelValue;
+    await initEditor();
   }
 });
 
-// 组件卸载
+onMounted(() => {
+  if (props.isPlainTextMode) return;
+  if (window.requestIdleCallback) window.requestIdleCallback(initEditor, { timeout: 1000 });
+  else setTimeout(initEditor, 100);
+});
+
 onUnmounted(() => {
   isUnmounted = true;
-  if (!props.isPlainTextMode && editor) {
-    try {
-      if (editor.destroy && editor.element) {
-        editor.destroy();
-      }
-      editor = null;
-    } catch (e) {
-      log.warn("销毁编辑器时发生错误:", e);
-      editor = null;
-    }
-  }
+  disposeEditor();
 });
 
 // 暴露方法
+const plainInput = ref(null);
+const insertPlainText = (content) => {
+  const input = plainInput.value;
+  if (!input) return;
+  input.setRangeText(content, input.selectionStart, input.selectionEnd, "end");
+  plainTextContent.value = input.value;
+  syncContentFromPlainText();
+};
+
 defineExpose({
+  flushMarkdown,
+  insertPlainText,
   getValue,
   setValue,
   getHTML,

@@ -1,24 +1,14 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="32px" height="32px" viewBox="0 0 32 32" enable-background="new 0 0 32 32" xml:space="preserve">  <image id="image0" width="32" height="32" x="0" y="0"
-    xlink:href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAIGNIUk0AAHomAACAhAAA+gAAAIDo
-AAB1MAAA6mAAADqYAAAXcJy6UTwAAAFrUExURQAAAIxtnpNyn5Fwn5Jzn49roX9fn5x+oJZ2oc6z
-p82zqJ1+opBwoI1snpFtn45sn5R1o5Jzo5F0pItqoJZxoI5sn5F0pI1tnZV2pI1toerTrI1sn7GV
-pPLcrfnjrqaHo6eIo9attd60uqOApcarp8Wqptestc2hp45un/bgrfXfrpt7pvHarZt9prve+aWn
-zo5xo6WozpV4psS/0JuGsvrv3vrv3/306fvw3/717P/38Pzz5/306Pvw4v3z6J1/qMu3w/zz5sy5
-x/zy5Z6Aq/727Pzz5fvx4Z1/qf3z58y4xv/37/vx4/79+vz26/vw4P306v/37v/28Pvw4f/27/z3
-7vrw4frw3/316vrw3v727fzx5P71656Aqvzx4/vy455/qv/48f/69vvx4v/48v/9+////vrw4P/7
-9//+/P3z6f/48/717fzy5P306/727v7276SKsMmdp/738Pzy5rDC4v737//38f///+U0awYAAAAa
-dFJOUwA6uem4OQiw9/7+sI/8jvvR7/o+mf37P9M/3nYP9QAAAAFiS0dEeNbb5EYAAAAJcEhZcwAA
-CxMAAAsTAQCanBgAAAAHdElNRQfpBAEVCQ6cNNaaAAABlUlEQVQ4y4WTZ1fCMBRAURQn7kmgorhH
-RfClGEWqoIhVQcGF4gAUxT3Qv29MC4e28Xg/pCd5N8l7TWKxVFNTa7XW1Vv+wtbQ2ORwNDe22IyR
-VjtiOF3CkFtwOdWeva0i2IdHKJ5RQRDcbtqMeX774+0VAU38MjklaExPsgFULczQNWfLwiztzBkE
-JIrzXqThXRBFZBb0/Cv4/hP8HGERGenQCwjKYCmAl8gyoL+ElSCsEgk4QghkGUJr63I4siHLmxwh
-SoWtmLytRAK0MQs7u3sQT0B8/yAJ0RTh5HB4dHxyfJomZ4DThHCTlJKQIDHA54QrhFj9GfqN8IWL
-Tbgk6VNYI4QrRK+0fxgh11mOgCWM06kcrYLkb26zJgFLBZpbmBVA7u7zJqEYhPIWdI8H8mgUwvBE
-noEeg8pL3JRDTsmwyYxUtPqw5pDPjwqvSpJKalzZ0Z0mu+YbCitA5Y2u1Vl+OO+qQAs4/NDin0gs
-dXVrQk+vmnkR4OtbjUuASn39hieKMKxo82ktqMsYtwzoLmznIBv8AUjQizMwGDxhAAAAJXRFWHRk
-YXRlOmNyZWF0ZQAyMDI1LTA0LTAxVDIxOjA5OjE0KzAwOjAw+B0fLgAAACV0RVh0ZGF0ZTptb2Rp
-ZnkAMjAyNS0wNC0wMVQyMTowOToxNCswMDowMIlAp5IAAAAodEVYdGRhdGU6dGltZXN0YW1wADIw
-MjUtMDQtMDFUMjE6MDk6MTQrMDA6MDDeVYZNAAAAAElFTkSuQmCC" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#698eff"/><stop offset=".55" stop-color="#365ef6"/><stop offset="1" stop-color="#3444cc"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="31" fill="url(#sky)"/>
+  <path d="M0 96Q13 103 31 85T51 67" fill="none" stroke="#8ddaff" stroke-width="5" stroke-linecap="round" stroke-dasharray="8 10"/>
+  <path d="M30 17Q31 28 41 29Q31 31 30 41Q28 31 19 29Q28 28 30 17Z" fill="#dbf6ff"/>
+  <path d="M47 69 56 98 101 30Z" fill="#78caff"/>
+  <path d="M56 98 62 76 80 84Z" fill="#bce6ff"/>
+  <path d="M24 60Q20 58 26 56L102 25Q109 22 107 30L90 99Q89 104 84 101L60 79 97 37 47 69Z" fill="#fff"/>
+  <path d="M60 79 97 37 73 91Z" fill="#d2ebff"/>
 </svg>

@@ -258,6 +258,7 @@ onMounted(() => {
         <!-- 移动端 - 列表视图 (小于中等设备显示) -->
         <div v-if="viewMode === 'table'" class="md:hidden flex-1 overflow-auto">
           <PasteCardList
+            @toggle-visibility="toggleVisibility"
             :dark-mode="darkMode"
             :pastes="pastes"
             :selectedPastes="selectedPastes"

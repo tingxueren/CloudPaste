@@ -1,7 +1,8 @@
 <script setup>
+import VisibilitySwitch from "@/components/common/VisibilitySwitch.vue";
 import { computed } from "vue";
 import { useCreatorBadge } from "@/composables/admin-management/useCreatorBadge.js";
-import { IconCopy, IconDelete, IconEye, IconEyeOff, IconGlobeAlt, IconLink, IconLockClosed, IconQrCode, IconRefresh, IconRename } from "@/components/icons";
+import { IconCopy, IconDelete, IconEye, IconLink, IconLockClosed, IconQrCode, IconRefresh, IconRename } from "@/components/icons";
 
 // 移动端的卡片列表视图
 // 创建者徽章统一逻辑
@@ -54,7 +55,7 @@ const props = defineProps({
  * delete: 删除分享
  * show-qrcode: 显示分享链接的二维码
  */
-const emit = defineEmits(["toggle-select-item", "view", "copy-link", "copy-raw-link", "preview", "edit", "delete", "show-qrcode"]);
+const emit = defineEmits(["toggle-select-item", "view", "copy-link", "copy-raw-link", "preview", "edit", "delete", "show-qrcode", "toggle-visibility"]);
 
 /**
  * 截取文本并添加省略号
@@ -270,15 +271,12 @@ const isExpired = (paste) => {
         <div class="col-span-2">
           <div class="text-gray-500 dark:text-gray-400 text-xs mb-1">状态信息</div>
           <div class="flex items-center flex-wrap gap-2">
-            <!-- 可见性标签 -->
-            <span
-              v-if="paste.is_public === false"
-              class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200"
-            >
-              <IconEyeOff class="h-3 w-3 mr-1" />
-              仅内部
-            </span>
-
+            <VisibilitySwitch
+              :is-public="Boolean(paste.is_public)"
+              :dark-mode="darkMode"
+              :label="(paste.title || paste.slug) + ' ' + $t('markdown.form.visibility')"
+              @toggle="emit('toggle-visibility', paste)"
+            />
             <!-- 密码状态标签 - 已加密 -->
             <span
               v-if="hasPassword(paste)"
@@ -287,16 +285,6 @@ const isExpired = (paste) => {
             >
               <IconLockClosed class="h-3 w-3 mr-1" />
               已加密
-            </span>
-
-            <!-- 密码状态标签 - 公开 -->
-            <span
-              v-else
-              class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
-              :class="[isExpired(paste) ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300' : 'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100']"
-            >
-              <IconGlobeAlt class="h-3 w-3 mr-1" />
-              公开
             </span>
 
             <!-- 剩余访问次数标签 -->

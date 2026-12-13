@@ -4,7 +4,7 @@
     <Transition name="slide-up">
       <div
         v-if="selectedCount > 0"
-        class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 px-3 py-2 rounded-token-xl shadow-token-3"
+        class="fixed mount-floating left-1/2 -translate-x-1/2 z-50 flex items-center gap-1 px-3 py-2 rounded-token-xl shadow-token-3"
         :class="darkMode 
           ? 'bg-gray-800/95 backdrop-blur-md border border-gray-700' 
           : 'bg-white/95 backdrop-blur-md border border-gray-200'"

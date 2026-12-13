@@ -2,25 +2,13 @@
   <div>
     <!-- 桌面端侧边栏 - 为全局header留出空间，支持收缩 -->
     <div
-      class="hidden md:block fixed left-0 top-16 border-r shadow-md z-30 transition-all duration-300"
-      :class="[isCollapsed ? 'w-16' : 'w-64', 'h-[calc(100vh-4rem)]', darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200']"
+      class="manage-rail hidden md:block fixed left-0 border-r z-30 transition-all duration-300"
+      :class="[isCollapsed ? 'w-16' : 'w-64', darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200']"
     >
       <div class="flex flex-col h-full">
-        <!-- 桌面端头部区域 - Logo + 标题 + 收缩按钮 -->
+        <!-- 桌面端标题和收缩按钮 -->
         <div class="h-16 flex-shrink-0 border-b flex items-center" :class="darkMode ? 'border-gray-700' : 'border-gray-200'">
-          <!-- 统一容器，避免重复创建img元素 -->
           <div class="relative w-full h-full flex items-center" :class="isCollapsed ? 'justify-center' : 'px-4'">
-            <!-- 站点图标 - 单一元素，通过CSS控制位置 -->
-            <div class="flex-shrink-0 w-8 h-8" :class="isCollapsed ? '' : 'mr-3'">
-              <img
-                :src="siteFaviconUrl || '/cloudpaste.svg'"
-                :alt="siteTitle"
-                class="w-8 h-8 object-contain"
-                :title="isCollapsed ? `${siteTitle} - ${userTypeText}` : siteTitle"
-                @error="handleImageError"
-              />
-            </div>
-
             <!-- 标题信息 - 展开状态显示 -->
             <transition
               name="fade-slide"
@@ -33,9 +21,6 @@
             >
               <div v-if="!isCollapsed" class="flex-1 min-w-0">
                 <div class="font-semibold text-sm truncate" :class="darkMode ? 'text-white' : 'text-gray-900'">
-                  {{ siteTitle }}
-                </div>
-                <div class="text-xs opacity-75 truncate" :class="darkMode ? 'text-gray-300' : 'text-gray-600'">
                   {{ userTypeText }}
                 </div>
               </div>
@@ -303,14 +288,14 @@
         <div class="fixed inset-0 bg-gray-900 bg-opacity-50 transition-opacity" @click="$emit('close-mobile-sidebar')"></div>
 
         <!-- 侧边栏内容 -->
-        <div class="relative flex-1 flex flex-col w-full max-w-xs shadow-xl transform transition-transform ease-in-out duration-300" :class="darkMode ? 'bg-gray-800' : 'bg-white'">
+        <div class="manage-drawer relative flex-1 flex flex-col w-full max-w-xs shadow-xl transform transition-transform ease-in-out duration-300" :class="darkMode ? 'bg-gray-800' : 'bg-white'">
           <!-- 移动端侧边栏Logo + 标题和关闭按钮 -->
           <div class="flex items-center justify-between p-3 h-14 border-b" :class="darkMode ? 'border-gray-700' : 'border-gray-200'">
             <!-- Logo + 标题 -->
             <div class="flex items-center flex-1 min-w-0">
               <!-- 站点图标 -->
               <div class="flex-shrink-0 w-8 h-8 mr-3">
-                <img :src="siteFaviconUrl || '/cloudpaste.svg'" :alt="siteTitle" class="w-8 h-8 object-contain" @error="handleImageError" />
+                <img :src="siteFaviconUrl || '/cloudpaste.svg?plane=1'" :alt="siteTitle" class="w-8 h-8 object-contain" @error="handleImageError" />
               </div>
 
               <!-- 标题信息 -->
@@ -514,7 +499,7 @@ const logoutText = computed(() => (props.permissions.isAdmin ? t("admin.sidebar.
 
 // 图标错误处理 - 直接切换到默认图标
 const handleImageError = (event) => {
-  event.target.src = "/cloudpaste.svg";
+  event.target.src = "/cloudpaste.svg?plane=1";
 };
 
 // 常量

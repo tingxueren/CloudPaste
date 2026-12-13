@@ -90,9 +90,13 @@ export default defineConfig(({ command, mode }) => {
             enabled: false, //开发环境PWA启用
           },
         workbox: {
-          globPatterns: ["index.html", "registerSW.js", "cloudpaste.svg", "assets/*.{js,css}"],
+          globPatterns: ["index.html", "registerSW.js", "cloudpaste.svg", "apple-touch-icon.png", "icons/{icons-32,icon-96,icon-192,shortcut-upload-96}.png", "assets/*.{js,css}"],
           manifestTransforms: [async (entries) => ({
-            manifest: entries.filter(({ url }) => !url.startsWith("assets/") || startupAssets.has(url)),
+            manifest: entries
+              .filter(({ url }) => !url.startsWith("assets/") || startupAssets.has(url))
+              .map((entry) => /^(cloudpaste\.svg|apple-touch-icon\.png|icons\/.*\.png)$/.test(entry.url)
+                ? { ...entry, url: entry.url + "?plane=1" }
+                : entry),
             warnings: [],
           })],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
@@ -372,13 +376,13 @@ export default defineConfig(({ command, mode }) => {
             },
           ],
         },
-        includeAssets: ["favicon.ico", "apple-touch-icon.png"],
+        includeAssets: ["favicon.ico"],
         manifest: {
           name: "CloudPaste",
           short_name: "CloudPaste",
           description: "安全分享您的内容，支持 Markdown 编辑和文件上传",
-          theme_color: "#0ea5e9",
-          background_color: "#ffffff",
+          theme_color: "#f4f7f6",
+          background_color: "#f4f7f6",
           display: "standalone",
           orientation: "portrait-primary",
           scope: "/",
@@ -388,27 +392,27 @@ export default defineConfig(({ command, mode }) => {
           categories: ["productivity", "utilities"],
           icons: [
             {
-              src: "icons/icons-32.png",
+              src: "icons/icons-32.png?plane=1",
               sizes: "32x32",
               type: "image/png",
             },
             {
-              src: "icons/icon-96.png",
+              src: "icons/icon-96.png?plane=1",
               sizes: "96x96",
               type: "image/png",
             },
             {
-              src: "icons/icon-192.png",
+              src: "icons/icon-192.png?plane=1",
               sizes: "192x192",
               type: "image/png",
             },
             {
-              src: "icons/icon-512.png",
+              src: "icons/icon-512.png?plane=1",
               sizes: "512x512",
               type: "image/png",
             },
             {
-              src: "icons/icon-512-maskable.png",
+              src: "icons/icon-512-maskable.png?plane=1",
               sizes: "512x512",
               type: "image/png",
               purpose: "maskable",
@@ -422,7 +426,7 @@ export default defineConfig(({ command, mode }) => {
               url: "/upload",
               icons: [
                 {
-                  src: "icons/shortcut-upload-96.png",
+                  src: "icons/shortcut-upload-96.png?plane=1",
                   sizes: "96x96",
                 },
               ],

@@ -191,14 +191,13 @@ export class S3Driver {
    * @param {object} uppy Uppy 实例
    * @param {object} options { payload }
    */
-  applyShareUploader(uppy, { payload, onShareRecord } = {}) {
+  applyShareUploader(uppy, { payload } = {}) {
     if (!uppy) throw new Error("applyShareUploader 需要提供 Uppy 实例");
 
     const basePayload = this.#withStorageConfig(payload || {});
     const pluginId = "AwsS3Share";
 
-    // 避免重复安装
-    if (uppy.getPlugin(pluginId)) return;
+    if (uppy.getPlugin(pluginId)) throw new Error("已有分享上传任务正在运行");
 
     // 创建 StorageAdapter 实例用于单文件上传(使用 XMLHttpRequest 避免 CORS)
     const adapter = new StorageAdapter("/", uppy);
@@ -256,8 +255,10 @@ export class S3Driver {
       uploadPartBytes: adapter.uploadSingleFile.bind(adapter),
     });
 
-    // 在成功后执行 commit
-    const onSuccess = async (file) => {
+    const plugin = uppy.getPlugin(pluginId);
+    let disposed = false;
+    const pendingCommits = new Map();
+    const commitFile = async (file) => {
       const meta = file?.meta || {};
       try {
         const commitRes = await api.file.completeFileUpload({
@@ -281,38 +282,35 @@ export class S3Driver {
           original_filename: basePayload.original_filename ?? false,
           path: meta.path,
         });
-        // 暴露 fileId 以便上层需要时可读取
-        if (commitRes?.data) {
-          const shareRecord = commitRes.data;
-          log.debug("[ShareUploader] commit result", shareRecord);
-          try {
-            uppy.setFileMeta(file.id, {
-              fileId: shareRecord.id,
-              shareRecord,
-            });
-          } catch {}
-          try {
-            uppy.emit("share-record", { file, shareRecord });
-          } catch {}
-          try {
-            onShareRecord?.({ file, shareRecord });
-          } catch {}
-        }
-      } catch (e) {
-        // 发出错误事件以便 UI 感知
-        try { uppy.emit("upload-error", file, e); } catch {}
+        if (disposed || !uppy.getFile(file.id)) return;
+        if (!commitRes?.data?.slug || commitRes.success === false) throw new Error(commitRes?.message || "未能保存分享记录");
+        const shareRecord = commitRes.data;
+        uppy.setFileMeta(file.id, { fileId: shareRecord.id, shareRecord });
+        uppy.emit("share-record", { file, shareRecord });
+      } catch (error) {
+        if (!disposed && uppy.getFile(file.id)) uppy.emit("upload-error", file, error);
       }
     };
 
-    // 避免重复绑定
+    // PUT 完成后立即登记文件，整批登记结束后才允许触发 complete。
+    const onSuccess = (file) => pendingCommits.set(file.id, commitFile(file));
+    const waitForCommits = (fileIds) => Promise.all(fileIds.map((id) => pendingCommits.get(id)));
     uppy.on("upload-success", onSuccess);
+    uppy.addPostProcessor(waitForCommits);
+    return () => {
+      disposed = true;
+      uppy.off("upload-success", onSuccess);
+      uppy.removePostProcessor(waitForCommits);
+      pendingCommits.clear();
+      if (uppy.getPlugin(pluginId) === plugin) uppy.removePlugin(plugin);
+    };
   }
 
   /**
    * Share 直传上传：通过 Uppy + XHRUpload 调用后端 /share/upload（ObjectStore 多存储通用）
    * S3 在这一模式下与 WebDAV 一致，由后端统一处理写入与建档。
    */
-  applyDirectShareUploader(uppy, { payload, onShareRecord, shareMode } = {}) {
+  applyDirectShareUploader(uppy, { payload, shareMode } = {}) {
     if (!uppy) throw new Error("applyDirectShareUploader 需要提供 Uppy 实例");
 
     const basePayload = this.#withStorageConfig(payload || {});
@@ -359,12 +357,9 @@ export class S3Driver {
             original_filename: meta.original_filename,
             upload_id: meta.upload_id,
           };
-          let encodedOptions = "";
-          try {
-            encodedOptions = btoa(JSON.stringify(options));
-          } catch {
-            encodedOptions = "";
-          }
+          // 后端按 UTF-8 解码，中文备注和密码也必须随本批次发送。
+          const bytes = new TextEncoder().encode(JSON.stringify(options));
+          const encodedOptions = btoa(bytes.reduce((text, byte) => text + String.fromCharCode(byte), ""));
           const rawName = meta.name || file.name || "upload-file";
           const encodedName = encodeURIComponent(rawName);
           return {
@@ -401,41 +396,36 @@ export class S3Driver {
     }
 
     // 在上传前同步用户修改的文件名
-    uppy.on("upload", () => {
+    const pluginId = mode === "stream" ? "S3ShareUploadStream" : "S3ShareUploadDirect";
+    const plugin = uppy.getPlugin(pluginId);
+    const syncNames = () => {
       const files = uppy.getFiles();
       files.forEach((file) => {
         if (file.meta?.name && file.meta.name !== file.name) {
           uppy.setFileState(file.id, { name: file.meta.name });
         }
       });
-    });
+    };
+    uppy.on("upload", syncNames);
 
     const onSuccess = (file, response) => {
-      try {
-        const body = response && (response.body || response);
-        if (!body || body.success !== true) return;
-        const shareRecord = body.data;
-        if (!shareRecord) return;
-
-        try {
-          uppy.setFileMeta(file.id, {
-            ...(file.meta || {}),
-            shareRecord,
-            fileId: shareRecord.id,
-          });
-        } catch {}
-
-        try {
-          uppy.emit("share-record", { file, shareRecord });
-        } catch {}
-
-        try {
-          onShareRecord?.({ file, shareRecord });
-        } catch {}
-      } catch {}
+      if (!uppy.getFile(file.id)) return;
+      const body = response?.body ?? response;
+      const shareRecord = body?.data;
+      if (!body?.success || !shareRecord?.slug) {
+        uppy.emit("upload-error", file, new Error(body?.message || "未能保存分享记录"));
+        return;
+      }
+      uppy.setFileMeta(file.id, { shareRecord, fileId: shareRecord.id });
+      uppy.emit("share-record", { file, shareRecord });
     };
 
     uppy.on("upload-success", onSuccess);
+    return () => {
+      uppy.off("upload", syncNames);
+      uppy.off("upload-success", onSuccess);
+      if (uppy.getPlugin(pluginId) === plugin) uppy.removePlugin(plugin);
+    };
   }
 
   /**

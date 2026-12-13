@@ -1,8 +1,9 @@
 <script setup>
-import { ref, shallowRef, onMounted, onUnmounted, computed } from "vue";
+import { ref, shallowRef, onMounted, onUnmounted, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useEventListener } from "@vueuse/core";
-import EnvSwitcher from "./components/EnvSwitcher.vue";
+import FlightLandscape from "./components/common/FlightLandscape.vue";
+import "./styles/workspace.css";
 import LanguageSwitcher from "./components/LanguageSwitcher.vue";
 import PWAInstallPrompt from "./components/PWAInstallPrompt.vue";
 import GlobalMusicPlayer from "./components/common/GlobalMusicPlayer.vue";
@@ -12,7 +13,7 @@ import FooterMarkdownRenderer from "./modules/admin/components/FooterMarkdownRen
 import { useGlobalMessage } from "@/composables/core/useGlobalMessage.js";
 import { useThemeMode } from "@/composables/core/useThemeMode.js";
 import AnnouncementModal from "@/modules/admin/components/AnnouncementModal.vue";
-import { IconBell, IconClose, IconComputerDesktop, IconGithub, IconHamburger, IconMoon, IconSun } from "@/components/icons";
+import { IconBell, IconComputerDesktop, IconGithub, IconMoon, IconSun, IconRename, IconUpload, IconFolder, IconGrid } from "@/components/icons";
 import { Notivue, NotivueSwipe, Notification } from "notivue";
 import { cloudPasteLightTheme, cloudPasteDarkTheme } from "@/styles/notivueTheme";
 import { createLogger } from "@/utils/logger.js";
@@ -39,6 +40,17 @@ const siteConfigStore = useSiteConfigStore();
 
 // 主题模式: 由全局 composable 统一管理
 const { themeMode, isDarkMode, toggleThemeMode } = useThemeMode();
+watch(isDarkMode, (dark) => {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#1d2124" : "#ffffff");
+}, { immediate: true });
+
+const keyboardOpen = ref(false);
+if (window.visualViewport) {
+  useEventListener(window.visualViewport, "resize", () => {
+    const viewport = window.visualViewport;
+    keyboardOpen.value = viewport.scale === 1 && window.innerHeight - viewport.height > 140;
+  });
+}
 
 // 全局消息
 const { clearMessage, showMessage } = useGlobalMessage();
@@ -74,361 +86,111 @@ const openAnnouncement = () => {
   announcementModalRef.value?.open?.();
 };
 
-// 过渡状态，用于页面切换动画
-const transitioning = ref(false);
+const navigation = computed(() => [
+  { page: "home", to: "/", title: "nav.home", icon: IconRename, visible: canShowHomeEntry.value },
+  { page: "upload", to: "/upload", title: "nav.upload", icon: IconUpload, visible: canShowUploadEntry.value },
+  { page: "mount-explorer", to: "/mount-explorer", title: "nav.mountExplorer", icon: IconFolder, visible: canShowMountEntry.value },
+  { page: "admin", to: "/admin", title: "nav.admin", icon: IconGrid, visible: true },
+].filter(item => item.visible));
 
-// 移动端菜单状态
-const isMobileMenuOpen = ref(false);
-
-// 环境切换器显示状态
-const showEnvSwitcher = ref(false);
+const currentTab = computed(() => listRoute.value?.meta?.originalPage || (activePage.value === "admin-login" ? "admin" : activePage.value));
 
 // GitHub 链接
 const githubUrl = "https://github.com/ling-drag0n/CloudPaste";
 
-// 检查是否为开发环境
-const isDev = import.meta.env.DEV;
+const shouldShowFooter = computed(() => {
+  // 管理面板页面不显示页脚
+  if (activePage.value === "admin") {
+    return false;
+  }
 
-  // 计算是否显示页脚
-  const shouldShowFooter = computed(() => {
-    // 管理面板页面不显示页脚
-    if (activePage.value === "admin") {
-      return false;
-    }
+  // 站点配置还没初始化完之前，不要先按默认值显示页脚
+  if (!siteConfigStore.isInitialized) {
+    return false;
+  }
 
-    // 站点配置还没初始化完之前，不要先按默认值显示页脚
-    if (!siteConfigStore.isInitialized) {
-      return false;
-    }
+  const footerMarkdown = siteConfigStore.siteFooterMarkdown;
+  return footerMarkdown && footerMarkdown.trim();
+});
 
-    const footerMarkdown = siteConfigStore.siteFooterMarkdown;
-    return footerMarkdown && footerMarkdown.trim();
-  });
+const prepareUpload = () => {
+  if (authStore.hasFileSharePermission && !navigator.connection?.saveData) {
+    void import("./modules/upload/public/components/UppyShareUploader.vue").catch(() => {});
+  }
+};
 
-  // 切换移动端菜单状态
-  const toggleMobileMenu = () => {
-    isMobileMenuOpen.value = !isMobileMenuOpen.value;
-    if (isMobileMenuOpen.value && canShowUploadEntry.value && !navigator.connection?.saveData) {
-      void import("./modules/upload/public/UploadView.vue").catch(() => {});
-    }
-  };
+const handleGlobalMessageEvent = (event) => {
+  const detail = event.detail || {};
+  const type = detail.type || "info";
+  const content = detail.content || detail.message || "";
+  const duration = typeof detail.duration === "number" ? detail.duration : undefined;
 
-  const prepareUpload = () => {
-    if (authStore.hasFileSharePermission && !navigator.connection?.saveData) {
-      void import("./modules/upload/public/components/UppyShareUploader.vue").catch(() => {});
-    }
-  };
+  if (!content) return;
 
-  const handleGlobalMessageEvent = (event) => {
-    const detail = event.detail || {};
-    const type = detail.type || "info";
-    const content = detail.content || detail.message || "";
-    const duration = typeof detail.duration === "number" ? detail.duration : undefined;
+  showMessage(type, content, duration);
+};
 
-    if (!content) return;
+const handleGlobalMessageClearEvent = () => {
+  clearMessage();
+};
 
-    showMessage(type, content, duration);
-  };
+// 组件挂载时初始化
+onMounted(() => {
+  log.debug("应用初始化完成");
 
-  const handleGlobalMessageClearEvent = () => {
-    clearMessage();
-  };
-
-  // 组件挂载时初始化
-  onMounted(() => {
-    // 在开发环境中始终显示环境切换器
-    if (isDev) {
-      showEnvSwitcher.value = true;
-    } else {
-      // 在生产环境中，只有在明确的条件下才显示：
-      // 1. 存在管理员token
-      // 2. URL中有特定的参数 (showEnvSwitcher) 如："https://域名.com?showEnvSwitcher"
-      const hasAdminToken = authStore.isAdmin;
-      const urlParams = new URLSearchParams(window.location.search);
-      const hasEnvParam = urlParams.has("showEnvSwitcher");
-
-      // 确保在生产环境中默认不显示
-      showEnvSwitcher.value = hasAdminToken && hasEnvParam;
-    }
-
-    log.debug("应用初始化完成");
-
-    useEventListener(window, "global-message", handleGlobalMessageEvent);
-    useEventListener(window, "global-message-clear", handleGlobalMessageClearEvent);
-  });
+  useEventListener(window, "global-message", handleGlobalMessageEvent);
+  useEventListener(window, "global-message-clear", handleGlobalMessageClearEvent);
+});
 
 
 </script>
 
 <template>
-  <div :class="['app-container min-h-[100dvh] transition-colors duration-200', isDarkMode ? 'bg-custom-bg-900 text-custom-text-dark' : 'bg-custom-bg-50 text-custom-text']">
-    <header :class="['sticky top-0 z-50 shadow-sm transition-colors', isDarkMode ? 'bg-custom-surface-dark' : 'bg-custom-surface']">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between h-16">
-          <div class="flex">
-            <div class="flex-shrink-0 flex items-center">
-              <h1 class="text-xl font-bold">{{ siteConfigStore.siteTitle || $t("app.title") }}</h1>
-            </div>
-            <nav class="hidden sm:ml-6 sm:flex sm:space-x-8">
-              <router-link
-                to="/"
-                v-if="canShowHomeEntry"
-                :class="[
-                  activePage === 'home' ? 'border-primary-500 text-current' : 'border-transparent hover:border-gray-300',
-                  'inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors duration-200',
-                  activePage !== 'home' && isDarkMode ? 'text-gray-300 hover:text-gray-100' : activePage !== 'home' ? 'text-gray-500 hover:text-gray-700' : '',
-                ]"
-              >
-                {{ $t("nav.home") }}
-              </router-link>
-              <router-link
-                to="/upload"
-                v-if="canShowUploadEntry"
-                @pointerenter="prepareUpload"
-                @focus="prepareUpload"
-                :class="[
-                  activePage === 'upload' ? 'border-primary-500 text-current' : 'border-transparent hover:border-gray-300',
-                  'inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors duration-200',
-                  activePage !== 'upload' && isDarkMode ? 'text-gray-300 hover:text-gray-100' : activePage !== 'upload' ? 'text-gray-500 hover:text-gray-700' : '',
-                ]"
-              >
-                {{ $t("nav.upload") }}
-              </router-link>
-              <router-link
-                to="/mount-explorer"
-                v-if="canShowMountEntry"
-                :class="[
-                  activePage === 'mount-explorer' ? 'border-primary-500 text-current' : 'border-transparent hover:border-gray-300',
-                  'inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors duration-200',
-                  activePage !== 'mount-explorer' && isDarkMode ? 'text-gray-300 hover:text-gray-100' : activePage !== 'mount-explorer' ? 'text-gray-500 hover:text-gray-700' : '',
-                ]"
-              >
-                {{ $t("nav.mountExplorer") }}
-              </router-link>
-              <router-link
-                to="/admin"
-                :class="[
-                  activePage === 'admin' ? 'border-primary-500 text-current' : 'border-transparent hover:border-gray-300',
-                  'inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors duration-200',
-                  activePage !== 'admin' && isDarkMode ? 'text-gray-300 hover:text-gray-100' : activePage !== 'admin' ? 'text-gray-500 hover:text-gray-700' : '',
-                ]"
-              >
-                {{ $t("nav.admin") }}
-              </router-link>
-            </nav>
-          </div>
-          <div class="hidden sm:ml-6 sm:flex sm:items-center space-x-2">
-            <a
-              :href="githubUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              :class="[
-                'p-2 rounded-full focus:outline-none transition-colors',
-                isDarkMode ? 'text-gray-300 hover:text-white hover:bg-gray-700' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100',
-              ]"
-              aria-label="GitHub"
-              title="GitHub"
-            >
-              <IconGithub size="md" aria-hidden="true" />
-            </a>
-
-            <button
-              v-if="canShowAnnouncementEntry"
-              type="button"
-              @click="openAnnouncement"
-              :class="[
-                'relative p-2 rounded-full focus:outline-none transition-colors',
-                isDarkMode ? 'text-gray-300 hover:text-white hover:bg-gray-700' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100',
-              ]"
-              :aria-label="$t('announcement.title')"
-              :title="$t('announcement.title')"
-            >
-              <IconBell size="md" aria-hidden="true" />
-              <span
-                v-if="hasUnseenAnnouncement"
-                class="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 ring-2"
-                :class="isDarkMode ? 'ring-gray-800' : 'ring-white'"
-                aria-hidden="true"
-              ></span>
-            </button>
-
-            <LanguageSwitcher :darkMode="isDarkMode" />
-
-            <button
-              type="button"
-              @click="toggleThemeMode"
-              :class="[
-                'p-2 rounded-full focus:outline-none transition-colors mr-2',
-                isDarkMode ? 'text-yellow-300 hover:text-yellow-200 hover:bg-gray-700' : 'text-gray-400 hover:text-gray-500 hover:bg-gray-100',
-              ]"
-            >
-              <span class="sr-only">{{ $t("theme.toggle") }}</span>
-              <IconComputerDesktop v-if="themeMode === 'auto'" size="md" aria-hidden="true" />
-              <IconMoon v-else-if="themeMode === 'dark'" size="md" aria-hidden="true" />
-              <IconSun v-else size="md" aria-hidden="true" />
-            </button>
-          </div>
-
-          <!-- 移动端菜单按钮 -->
-          <div class="flex items-center sm:hidden">
-            <a
-              :href="githubUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              :class="[
-                'p-2 rounded-full focus:outline-none transition-colors mr-2',
-                isDarkMode ? 'text-gray-300 hover:text-white hover:bg-gray-700' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100',
-              ]"
-              aria-label="GitHub"
-              title="GitHub"
-            >
-              <IconGithub size="md" aria-hidden="true" />
-            </a>
-
-            <button
-              v-if="canShowAnnouncementEntry"
-              type="button"
-              @click="openAnnouncement"
-              :class="[
-                'relative p-2 rounded-full focus:outline-none transition-colors mr-2',
-                isDarkMode ? 'text-gray-300 hover:text-white hover:bg-gray-700' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100',
-              ]"
-              :aria-label="$t('announcement.title')"
-              :title="$t('announcement.title')"
-            >
-              <IconBell size="md" aria-hidden="true" />
-              <span
-                v-if="hasUnseenAnnouncement"
-                class="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 ring-2"
-                :class="isDarkMode ? 'ring-gray-800' : 'ring-white'"
-                aria-hidden="true"
-              ></span>
-            </button>
-
-            <LanguageSwitcher :darkMode="isDarkMode" class="mr-2" />
-
-            <button
-              type="button"
-              @click="toggleThemeMode"
-              :class="[
-                'p-2 rounded-full focus:outline-none transition-colors mr-2',
-                isDarkMode ? 'text-yellow-300 hover:text-yellow-200 hover:bg-gray-700' : 'text-gray-400 hover:text-gray-500 hover:bg-gray-100',
-              ]"
-              :aria-label="$t('theme.toggle')"
-            >
-              <span class="sr-only">{{ $t("theme.toggle") }}</span>
-              <IconComputerDesktop v-if="themeMode === 'auto'" size="md" aria-hidden="true" />
-              <IconMoon v-else-if="themeMode === 'dark'" size="md" aria-hidden="true" />
-              <IconSun v-else size="md" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              @click="toggleMobileMenu"
-              :class="[
-                'inline-flex items-center justify-center p-2 rounded-full focus:outline-none transition-all duration-200',
-                isMobileMenuOpen
-                  ? isDarkMode
-                    ? 'bg-gray-700 text-white'
-                    : 'bg-gray-200 text-gray-900'
-                  : isDarkMode
-                  ? 'text-gray-300 hover:text-white hover:bg-gray-700'
-                  : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100',
-              ]"
-              :aria-expanded="isMobileMenuOpen"
-              :aria-label="$t('nav.menu')"
-            >
-              <!-- 菜单图标 -->
-              <!-- 关闭图标 -->
-              <IconHamburger v-if="!isMobileMenuOpen" size="lg" aria-hidden="true" />
-              <IconClose v-else size="lg" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 移动端菜单面板 -->
-      <div class="sm:hidden overflow-hidden transition-all duration-300 ease-in-out" :class="[isMobileMenuOpen ? 'max-h-80' : 'max-h-0']">
-        <div :class="['py-3 border-t transition-colors', isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200']">
+  <div class="app-container" :class="{ 'keyboard-open': keyboardOpen }" :data-page="activePage">
+    <header class="app-bar">
+      <div class="bar-inner">
+        <router-link class="identity" :to="navigation[0].to">
+          <img :src="siteConfigStore.siteFaviconUrl || '/cloudpaste.svg?plane=1'" width="36" height="36" alt="" />
+          <span>{{ siteConfigStore.siteTitle || $t("app.title") }}</span>
+        </router-link>
+        <nav class="app-tabs" :aria-label="$t('app.title')">
           <router-link
-            to="/"
-            @click="isMobileMenuOpen = false"
-            v-if="canShowHomeEntry"
-            :class="[
-              'flex items-center px-4 py-3 transition-colors duration-200',
-              activePage === 'home'
-                ? isDarkMode
-                  ? 'bg-gray-700 text-white'
-                  : 'bg-gray-100 text-gray-900'
-                : isDarkMode
-                ? 'text-gray-300 hover:bg-gray-700 hover:text-white'
-                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
-            ]"
+            v-for="item in navigation" :key="item.page" :to="item.to"
+            :class="{ 'is-active': currentTab === item.page }"
+            @pointerenter="item.page === 'upload' && prepareUpload()"
+            @focus="item.page === 'upload' && prepareUpload()"
           >
-            <span class="ml-2">{{ $t("nav.home") }}</span>
+            <component :is="item.icon" aria-hidden="true" />
+            <span>{{ $t(item.title) }}</span>
           </router-link>
-          <router-link
-            to="/upload"
-            @pointerdown="prepareUpload"
-            @click="isMobileMenuOpen = false"
-            v-if="canShowUploadEntry"
-            :class="[
-              'flex items-center px-4 py-3 transition-colors duration-200',
-              activePage === 'upload'
-                ? isDarkMode
-                  ? 'bg-gray-700 text-white'
-                  : 'bg-gray-100 text-gray-900'
-                : isDarkMode
-                ? 'text-gray-300 hover:bg-gray-700 hover:text-white'
-                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
-            ]"
-          >
-            <span class="ml-2">{{ $t("nav.upload") }}</span>
-          </router-link>
-          <router-link
-            to="/mount-explorer"
-            @click="isMobileMenuOpen = false"
-            v-if="canShowMountEntry"
-            :class="[
-              'flex items-center px-4 py-3 transition-colors duration-200',
-              activePage === 'mount-explorer'
-                ? isDarkMode
-                  ? 'bg-gray-700 text-white'
-                  : 'bg-gray-100 text-gray-900'
-                : isDarkMode
-                ? 'text-gray-300 hover:bg-gray-700 hover:text-white'
-                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
-            ]"
-          >
-            <span class="ml-2">{{ $t("nav.mountExplorer") }}</span>
-          </router-link>
-          <router-link
-            to="/admin"
-            @click="isMobileMenuOpen = false"
-            :class="[
-              'flex items-center px-4 py-3 transition-colors duration-200',
-              activePage === 'admin'
-                ? isDarkMode
-                  ? 'bg-gray-700 text-white'
-                  : 'bg-gray-100 text-gray-900'
-                : isDarkMode
-                ? 'text-gray-300 hover:bg-gray-700 hover:text-white'
-                : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
-            ]"
-          >
-            <span class="ml-2">{{ $t("nav.admin") }}</span>
-          </router-link>
+        </nav>
+        <div class="bar-tools">
+          <button v-if="canShowAnnouncementEntry" type="button" class="relative" @click="openAnnouncement" :aria-label="$t('announcement.title')">
+            <IconBell />
+            <span v-if="hasUnseenAnnouncement" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500"></span>
+          </button>
+          <a :href="githubUrl" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><IconGithub /></a>
+          <LanguageSwitcher :dark-mode="isDarkMode" />
+          <button type="button" @click="toggleThemeMode" :aria-label="$t('theme.toggle')" :title="$t('theme.toggle')">
+            <IconComputerDesktop v-if="themeMode === 'auto'" />
+            <IconMoon v-else-if="themeMode === 'dark'" />
+            <IconSun v-else />
+          </button>
         </div>
       </div>
     </header>
-
+    <div v-if="['home','upload','admin-login'].includes(activePage)" class="horizon">
+      <FlightLandscape />
+    </div>
     <main class="flex-1 flex flex-col" :class="activePage !== 'admin' ? 'pb-8' : ''">
-      <div v-if="isShareDetail(route.name)" class="mx-auto w-full max-w-6xl px-3 pt-4 sm:px-6">
+      <div v-if="isShareDetail(route.name)" class="detail-bar mx-auto w-full max-w-6xl px-3 sm:px-6">
         <button type="button" class="text-sm font-medium text-primary-600 dark:text-primary-400" @click="returnFromDetail">
-          ← {{ listRoute ? $t('common.back') : $t('nav.home') }}
+          ← {{ String(listRoute?.name ?? "").startsWith("Admin") ? $t("workspace.goBack") : listRoute ? $t("common.back") : $t("nav.home") }}
         </button>
+        <span>{{ $t(route.name === "FileView" ? "fileView.title" : "workspace.pasteView") }}</span>
       </div>
       <div v-show="!listRoute" class="flex flex-1 flex-col">
-        <router-view :route="listRoute || undefined" :dark-mode="isDarkMode" class="transition-opacity duration-300 flex-1 flex flex-col" :class="{ 'opacity-0': transitioning }" />
+        <router-view :route="listRoute || undefined" :dark-mode="isDarkMode" class="flex-1 flex flex-col" />
       </div>
       <router-view v-if="listRoute" :dark-mode="isDarkMode" class="flex-1 flex flex-col" />
     </main>
@@ -439,8 +201,6 @@ const isDev = import.meta.env.DEV;
       </div>
     </footer>
 
-    <!-- 添加环境切换器组件 (在开发环境或管理员登录状态下显示) -->
-    <!-- <EnvSwitcher v-if="showEnvSwitcher" /> -->
 
     <!-- PWA 安装提示组件 -->
     <PWAInstallPrompt :dark-mode="isDarkMode" />
@@ -468,36 +228,3 @@ const isDev = import.meta.env.DEV;
     </Notivue>
   </div>
 </template>
-
-<style>
-/* 全局样式 */
-.app-container {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-}
-
-main {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
-/* 移动端菜单过渡动画 */
-.sm\:hidden {
-  transition: all 0.3s ease-in-out;
-}
-
-/* 按钮触摸反馈 */
-@media (max-width: 640px) {
-  button,
-  a {
-    -webkit-tap-highlight-color: transparent;
-  }
-}
-
-/* 禁用移动端点击时的蓝色高亮 */
-* {
-  -webkit-tap-highlight-color: transparent;
-}
-</style>

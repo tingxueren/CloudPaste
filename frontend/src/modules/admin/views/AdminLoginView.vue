@@ -4,6 +4,7 @@ import { useLocalStorage } from "@vueuse/core";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { ApiStatus } from "@/api/ApiStatus";
+import { useSiteConfigStore } from "@/stores/siteConfigStore.js";
 import { useAuthStore } from "@/stores/authStore.js";
 import { IconKey, IconUser, IconUsers } from "@/components/icons";
 import { createLogger } from "@/utils/logger.js";
@@ -19,6 +20,7 @@ const router = useRouter();
 const { t } = useI18n();
 const log = createLogger("AdminLoginView");
 const authStore = useAuthStore();
+const site = useSiteConfigStore();
 
 const loading = ref(false);
 const error = ref("");
@@ -196,16 +198,17 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="h-screen flex flex-col">
-    <div class="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div class="mx-auto w-full max-w-sm rounded-lg p-6 shadow-md" :class="[darkMode ? 'bg-gray-800 shadow-gray-700/20' : 'bg-white shadow-gray-200/70']">
+  <div class="login-view relative flex-1 flex flex-col">
+    <div class="flex-1 flex items-center justify-center pt-20 pb-3 px-4">
+      <div class="card mx-auto w-full max-w-sm p-6 sm:p-8">
         <div class="sm:mx-auto sm:w-full sm:max-w-sm">
-          <h2 class="mt-4 text-center text-2xl font-bold leading-9 tracking-tight" :class="darkMode ? 'text-white' : 'text-gray-900'">
-            {{ isApiKeyMode ? $t("admin.login.apiKeyAuth") : $t("admin.login.adminLogin") }}
+          <img :src="site.siteFaviconUrl || '/cloudpaste.svg?plane=1'" alt="" class="mx-auto w-12 h-12" />
+          <h2 class="mt-3 text-center text-2xl font-bold leading-9 tracking-tight" :class="darkMode ? 'text-white' : 'text-gray-900'">
+            {{ isApiKeyMode ? $t("admin.login.apiKeyAuth") : (site.siteTitle || "CloudPaste") + " " + $t("admin.login.loginButton") }}
           </h2>
         </div>
 
-        <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-sm">
+        <div class="mt-6 sm:mx-auto sm:w-full sm:max-w-sm">
           <form v-if="isApiKeyMode" class="space-y-6" @submit.prevent="handleLogin">
             <div>
               <label for="apiKey" class="block text-sm font-medium leading-6" :class="darkMode ? 'text-gray-200' : 'text-gray-900'">{{ $t("admin.login.apiKey") }}</label>

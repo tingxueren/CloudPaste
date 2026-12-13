@@ -127,8 +127,13 @@ function createDriverSession({ payload = {}, storageConfigId, installPlugin, eve
     removeUploadPlugins(uppy);
   }
 
-  if (typeof installPlugin === "function") {
-    installPlugin(driver, uppy, payload, events || {});
+  let detachDriver;
+  try {
+    detachDriver = installPlugin?.(driver, uppy, payload, events || {});
+  } catch (error) {
+    detachLifecycle();
+    if (ownsUppy) uppy.destroy();
+    throw error;
   }
 
   const addFile = (file, meta = {}) => {
@@ -161,6 +166,7 @@ function createDriverSession({ payload = {}, storageConfigId, installPlugin, eve
 
   const destroy = () => {
     detachLifecycle?.();
+    if (typeof detachDriver === "function") detachDriver();
     if (ownsUppy) {
       try {
         uppy.close?.();
@@ -184,7 +190,7 @@ export function useUploaderClient() {
       uppyOptions,
       uppy,
       installPlugin: (driver, uppyInstance, payloadRef, lifecycleEvents = {}) => {
-        driver.share.applyShareUploader(uppyInstance, {
+        return driver.share.applyShareUploader(uppyInstance, {
           payload: payloadRef,
           onShareRecord: lifecycleEvents.onShareRecord,
         });
@@ -204,7 +210,7 @@ export function useUploaderClient() {
           typeof driver.share.applyDirectShareUploader === "function"
             ? driver.share.applyDirectShareUploader.bind(driver)
             : driver.share.applyShareUploader.bind(driver);
-        impl(uppyInstance, {
+        return impl(uppyInstance, {
           payload: payloadRef,
           onShareRecord: lifecycleEvents.onShareRecord,
           shareMode,
