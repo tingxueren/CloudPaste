@@ -430,7 +430,18 @@ html {
 .login-view button[type=submit] { background-color: var(--action); color: var(--on-action); font-size: 16px; }
 .mount-explorer-container .header { align-items: center; border: none; }
 .mount-explorer-container .header h2 { font-size: 26px; }
-.mount-explorer-container .header button { width: 42px; height: 42px; border-color: var(--border); border-radius: 12px; box-shadow: var(--lift); }
+.mount-explorer-container .header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 42px;
+  height: 42px;
+  white-space: nowrap;
+  border-color: var(--border);
+  border-radius: 12px;
+  box-shadow: var(--lift);
+}
 .detail-bar { display: flex; align-items: center; gap: 14px; padding-block: 18px; color: var(--muted); font-size: 14px; }
 .detail-bar button { background: var(--selected); color: var(--accent); padding: 10px 16px; border-radius: 12px; font-weight: 600; }
 .private-preview { padding: 18px; border: 1px solid var(--border); border-radius: 18px; background: var(--panel); box-shadow: var(--lift); }

@@ -4,7 +4,7 @@
       <h2 class="text-xl font-semibold" :class="darkMode ? 'text-gray-100' : 'text-gray-900'">{{ $t("mount.title") }}</h2>
 
       <!-- 右侧按钮组 -->
-      <div class="flex items-center gap-2">
+      <div class="flex shrink-0 items-center gap-2">
         <!-- 搜索按钮 -->
         <button
           @click="handleOpenSearchModal"
@@ -14,6 +14,7 @@
               ? 'border-gray-600 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-gray-200'
               : 'border-gray-300 bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-700'
           "
+          :aria-label="$t('search.title')"
           :title="$t('search.title')"
         >
           <!-- 搜索图标 -->
@@ -42,6 +43,7 @@
               ? 'border-gray-600 bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-gray-200'
               : 'border-gray-300 bg-white hover:bg-gray-50 text-gray-600 hover:text-gray-700'
           "
+          :aria-label="$t('mount.settings.title')"
           :title="$t('mount.settings.title')"
         >
           <IconSettings size="sm" class="w-4 h-4" aria-hidden="true" />
