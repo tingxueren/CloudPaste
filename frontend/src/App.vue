@@ -7,6 +7,7 @@ import "./styles/workspace.css";
 import LanguageSwitcher from "./components/LanguageSwitcher.vue";
 import PWAInstallPrompt from "./components/PWAInstallPrompt.vue";
 import { warmView } from "./utils/warmView.js";
+import { cancelRecovery, updateNotice } from "./pwa/updates.js";
 import { useGlobalPlayerStore } from "./stores/globalPlayerStore.js";
 import { useAuthStore } from "./stores/authStore.js";
 import { useSiteConfigStore } from "./stores/siteConfigStore.js";
@@ -26,6 +27,7 @@ const listNames = new Set(["Home", "Upload", "AdminFileManagement", "AdminTextMa
 const isShareDetail = (name) => name === "PasteView" || name === "FileView";
 onUnmounted(router.afterEach((to, from, failure) => {
   if (failure) return;
+  cancelRecovery();
   listRoute.value = isShareDetail(to.name) && listNames.has(from.name) ? from : null;
 }));
 
@@ -160,7 +162,8 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="app-container" :class="{ 'keyboard-open': keyboardOpen }" :data-page="activePage">
+  <div class="app-container" :class="{ 'keyboard-open': keyboardOpen }" :data-page="activePage"
+    :data-update-blocked="player.isPlaying || Boolean(listRoute) || undefined">
     <header class="app-bar">
       <div class="bar-inner">
         <router-link class="identity" :to="navigation[0].to">
@@ -193,6 +196,7 @@ onMounted(() => {
         </div>
       </div>
     </header>
+    <div v-if="updateNotice" role="status" class="update-notice">{{ $t(`pwa.update.${updateNotice}`) }}</div>
     <div v-if="['home','upload','admin-login'].includes(activePage)" class="horizon">
       <FlightLandscape />
     </div>

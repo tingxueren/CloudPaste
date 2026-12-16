@@ -35,6 +35,17 @@ html {
   scroll-padding-bottom: calc(var(--bar) + 12px);
 }
 
+.update-notice {
+  position: sticky;
+  top: calc(var(--header) + var(--safe-top));
+  z-index: 38;
+  padding: 8px var(--gutter);
+  text-align: center;
+  background: var(--selected);
+  color: var(--ink);
+  font-size: 14px;
+}
+
 .app-container {
   min-height: 100dvh;
   display: flex;

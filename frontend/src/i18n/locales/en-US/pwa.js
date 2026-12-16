@@ -57,6 +57,8 @@ export default {
       updatePrompt: "New version available, click to update for latest features",
       updateSuccess: "Update Successful",
       updateFailed: "Update Failed",
+      deferred: "Refresh paused. Save your edits or finish your task. The page will refresh when idle.",
+      failed: "Page failed to load. Automatic retries stopped. Check your connection and refresh.",
     },
 
     // Notification permission

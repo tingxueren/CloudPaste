@@ -875,7 +875,7 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- 编辑模式 - 显示编辑器和相关配置表单 -->
-          <div v-else-if="viewMode === 'edit'" class="flex flex-col p-6">
+          <div v-else-if="viewMode === 'edit'" class="flex flex-col p-6" data-update-blocked>
             <PasteViewEditor
               :dark-mode="darkMode"
               :content="editContent"

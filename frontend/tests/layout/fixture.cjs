@@ -8,7 +8,7 @@ const fs = require("fs"),
 const { gzipSync } = require("zlib");
 const assert = require("node:assert/strict");
 const { once } = require("node:events");
-module.exports = async function startFixture(dist, bundle, stress) {
+module.exports = async function startFixture(dist, bundle, stress, serveStatic) {
   const png = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2kAAAAASUVORK5CYII=",
     "base64",
@@ -184,6 +184,7 @@ module.exports = async function startFixture(dist, bundle, stress) {
           res.end(Buffer.from(await r.arrayBuffer()));
           return;
         }
+        if (serveStatic && serveStatic(p, res)) return;
         const f = path.resolve(dist, "." + (path.extname(p) ? p : "/index.html"));
         if (!f.startsWith(path.resolve(dist) + "/") || !fs.existsSync(f)) return res.writeHead(404).end();
         res

@@ -1,5 +1,5 @@
 <template>
-  <div class="url-uploader">
+  <div class="url-uploader" :data-update-blocked="Boolean(urlInput || isAnalyzing || isUploading) || undefined">
     <!-- URL输入区域 -->
     <div
       class="url-input-zone mb-5 border-2 border-dashed rounded-lg transition-all duration-300 overflow-hidden"

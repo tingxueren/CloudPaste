@@ -21,7 +21,8 @@
       <div class="min-h-full flex flex-col p-3 md:p-6">
         <!-- 内容区域 -->
         <div class="w-full mx-auto flex-1 flex flex-col" style="max-width: 1280px">
-          <div class="admin-surface flex-1 flex flex-col">
+          <div class="admin-surface flex-1 flex flex-col" @input.capture="protectEdits" @change.capture="protectEdits"
+            :data-update-blocked="edited || undefined">
             <!-- 页面内容 -->
             <div class="p-2 md:p-4 flex-1 flex flex-col">
               <router-view :permissions="userPermissions" :dark-mode="darkMode" @logout="handleLogout" />
@@ -36,7 +37,7 @@
 <script setup>
 import "@/i18n/admin.js";
 import { ref, computed, onMounted, watch } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useEventListener, useMediaQuery } from "@vueuse/core";
 import AdminSidebar from "@/modules/admin/components/AdminSidebar.vue";
 import AdminHeader from "@/modules/admin/components/AdminHeader.vue";
@@ -47,6 +48,12 @@ import { useThemeMode } from "@/composables/core/useThemeMode.js";
 const { isDarkMode: darkMode } = useThemeMode();
 const authStore = useAuthStore();
 const router = useRouter();
+const route = useRoute();
+const edited = ref(false);
+const protectEdits = () => {
+  if (/^\/admin\/(settings|account|scheduled-jobs|backup)(\/|$)/.test(route.path)) edited.value = true;
+};
+watch(() => route.path, () => { edited.value = false; });
 
 
 // 计算用户权限

@@ -1,5 +1,5 @@
 <template>
-  <div class="editor-container workspace">
+  <div class="editor-container workspace" :data-update-blocked="Boolean(editorContent || draftTitle || isSubmitting) || undefined">
     <input type="file" ref="markdownImporter" accept=".txt,.md,.markdown,.mdown,.mkd" hidden @change="importMarkdownFile" />
     <div class="workspace-heading">
       <h2>{{ t("workspace.text") }}</h2>

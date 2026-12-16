@@ -199,7 +199,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="login-view relative flex-1 flex flex-col">
+  <div class="login-view relative flex-1 flex flex-col"
+    :data-update-blocked="!authStore.isAuthenticated && Boolean(loading || form.username || form.password || apiKeyForm.apiKey) || undefined">
     <div class="flex-1 flex items-center justify-center pt-20 pb-3 px-4">
       <div class="card mx-auto w-full max-w-sm p-6 sm:p-8">
         <div class="sm:mx-auto sm:w-full sm:max-w-sm">

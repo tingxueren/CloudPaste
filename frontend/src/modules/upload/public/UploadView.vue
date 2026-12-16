@@ -1,5 +1,5 @@
 <template>
-  <div class="file-upload-container workspace">
+  <div class="file-upload-container workspace" :data-update-blocked="pendingFiles.length || undefined">
     <div class="workspace-heading">
       <h2>{{ t("workspace.files") }}</h2>
       <router-link v-if="hasFileManagePermission" to="/admin/file-management" class="history-link">

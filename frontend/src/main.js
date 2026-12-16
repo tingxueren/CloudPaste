@@ -5,6 +5,7 @@ import App from "./App.vue";
 import api, { getEnvironmentInfo } from "./api";
 import i18n from "./i18n";
 import router from "./router";
+import { watchUpdates } from "./pwa/updates.js";
 import { createLogger } from "@/utils/logger.js";
 
 // 导入 Notivue（全局提示 / Toast）
@@ -88,6 +89,7 @@ app.use(pinia);
 app.use(i18n);
 
 // 挂载路由 - 在i18n之后挂载
+if (import.meta.env.PROD) watchUpdates();
 app.use(router);
 
 // 挂载 Notivue - 全局提示系统（右上角）

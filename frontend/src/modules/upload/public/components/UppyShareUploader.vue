@@ -1,5 +1,6 @@
 <template>
-  <div class="uppy-share-uploader compose-grid">
+  <div class="uppy-share-uploader compose-grid"
+    :data-update-blocked="Boolean(fileCount || isUploading || pendingShareItems.length || formData.slug || formData.remark || formData.path || formData.max_views) || undefined">
     <section class="upload-composer surface">
       <UppyDashboardContainer
         ref="uppyContainerRef"

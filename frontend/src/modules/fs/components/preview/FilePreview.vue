@@ -1,5 +1,5 @@
 <template>
-  <div class="file-preview-container">
+  <div class="file-preview-container" :data-update-blocked="textPreviewMode === 'edit' || isSaving || undefined">
     <!-- 文件预览区域 -->
     <!-- File Header & Actions Area -->
     <div class="mb-4 px-1 transition-all duration-300">

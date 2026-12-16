@@ -9,6 +9,7 @@ import OfflineFallback from "../components/OfflineFallback.vue";
 import UploadView from "../modules/upload/public/UploadView.vue";
 import HomeView from "../modules/paste/editor/MarkdownEditorView.vue";
 import { showPageUnavailableToast } from "../pwa/offlineToast.js";
+import { recoverPage } from "../pwa/updates.js";
 import { useAuthStore } from "@/stores/authStore.js";
 import { useSiteConfigStore } from "@/stores/siteConfigStore.js";
 import NProgress from "nprogress";
@@ -631,20 +632,12 @@ router.beforeEach(async (to, from, next) => {
 });
 
 // 路由错误处理
-router.onError((error) => {
+router.onError((error, to) => {
   log.error("路由错误:", error);
 
   NProgress.done();
 
-  // 如果是离线状态下的组件加载失败，不需要额外处理
-  // 因为 createOfflineAwareImport 已经处理了
-  if (pwaState.isOffline) {
-    log.debug("[离线模式] 路由错误已由离线回退机制处理");
-    return;
-  }
-
-  // 在线状态下的其他错误，可以添加额外的错误处理逻辑
-  log.error("在线状态下的路由错误:", error);
+  if (import.meta.env.PROD && !isProbablyOffline()) recoverPage(error, to?.fullPath);
 });
 
 // 路由后置守卫 - 处理页面标题和调试信息

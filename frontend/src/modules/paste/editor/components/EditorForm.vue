@@ -1,5 +1,6 @@
 <template>
   <ShareSettings v-model:is-public="formData.is_public" v-model:expiry="formData.expiry_time" v-model:password="formData.password"
+    :data-update-blocked="Boolean(formData.remark || formData.customLink || formData.max_views) || undefined"
     :disabled="!hasPermission || isSubmitting" :invalid="!!slugError">
     <label class="option-field">
       {{ $t("markdown.form.remark") }}

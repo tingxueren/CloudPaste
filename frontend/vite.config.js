@@ -15,6 +15,10 @@ export default defineConfig(({ command, mode }) => {
   const APP_VERSION = "1.9.1";
   const isDev = command === "serve";
   const enablePwa = command === "build";
+  const validAsset = ({ response, cachedResponse }) => {
+    const asset = response ?? cachedResponse;
+    return asset?.status === 200 && !/text\/html/i.test(asset.headers.get("content-type")) ? asset : null;
+  };
   const startupAssets = new Set();
   function collectAssets(bundle, chunk, assets) {
     if (!chunk || chunk.type !== "chunk" || assets.has(chunk.fileName)) return;
@@ -139,7 +143,7 @@ export default defineConfig(({ command, mode }) => {
               options: {
                 cacheName: "cloudpaste-build-assets",
                 expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 60 * 60 },
-                cacheableResponse: { statuses: [200] },
+                plugins: [{ cacheWillUpdate: validAsset, cachedResponseWillBeUsed: validAsset }],
               },
             },
             {

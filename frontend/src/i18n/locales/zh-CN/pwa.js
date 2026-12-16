@@ -57,6 +57,8 @@ export default {
       updatePrompt: "发现新版本，点击更新获得最新功能",
       updateSuccess: "更新成功",
       updateFailed: "更新失败",
+      deferred: "已暂缓刷新。请先保存编辑内容或完成当前操作，空闲后将自动继续。",
+      failed: "页面加载失败，已停止自动重试。请检查网络后刷新。",
     },
 
     // 通知权限

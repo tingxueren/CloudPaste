@@ -1,7 +1,7 @@
 <template>
   <section class="share-settings surface">
     <h3><IconAdjustments />{{ $t('workspace.settings') }}</h3>
-    <div class="privacy">
+    <div class="privacy" :data-update-blocked="Boolean(password || isPublic || expiry !== '0') || undefined">
       <div class="choice" role="group" :aria-label="$t('markdown.form.visibility')">
         <button type="button" :disabled="disabled" :aria-pressed="!isPublic" @click="isPublic = false">
           <IconLockClosed />{{ $t('markdown.form.privateAccess') }}
